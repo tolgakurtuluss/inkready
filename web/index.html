@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Kindle Dönüştür</title>
+  <meta name="description" content="PDF, EPUB, TXT, DOCX, FB2 ve çizgi roman dosyalarını Kindle için en iyi biçime çevirir. Dosyalar cihazından çıkmaz." />
+  <meta name="theme-color" content="#1f2933" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="style.css" />
+  <script type="importmap">
+  {
+    "imports": {
+      "fflate": "./vendor/fflate.mjs",
+      "marked": "./vendor/marked.mjs",
+      "pdf-lib": "./vendor/pdf-lib.mjs",
+      "pdfjs-dist": "./vendor/pdf.min.mjs"
+    }
+  }
+  </script>
+  <script src="vendor/mammoth.browser.min.js" defer></script>
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <header>
+    <h1>Kindle Dönüştür</h1>
+    <p class="lead">Kitaplarını ve belgelerini Kindle'da en rahat okunacak biçime çevirir. Her şey tarayıcında yapılır, dosyaların hiçbir yere yüklenmez.</p>
+  </header>
+
+  <main>
+    <section class="settings">
+      <label>Kindle modelin
+        <select id="device"></select>
+      </label>
+      <label>Kitap dili
+        <select id="lang">
+          <option value="tr">Türkçe</option>
+          <option value="en">İngilizce</option>
+          <option value="de">Almanca</option>
+          <option value="fr">Fransızca</option>
+          <option value="es">İspanyolca</option>
+          <option value="ru">Rusça</option>
+          <option value="ar">Arapça</option>
+        </select>
+      </label>
+      <details>
+        <summary>Gelişmiş</summary>
+        <label>Resim kalitesi <input id="quality" type="range" min="60" max="95" value="80" /> <span id="qualityVal">80</span></label>
+        <label><input id="contrast" type="checkbox" checked /> E-mürekkep için kontrastı artır</label>
+        <label><input id="uniform" type="checkbox" checked /> Kenar kırpmada tüm sayfaları aynı boyda tut</label>
+      </details>
+    </section>
+
+    <section id="drop" class="drop" tabindex="0">
+      <p><strong>Dosyalarını buraya bırak</strong> ya da seçmek için dokun</p>
+      <p class="hint">EPUB, PDF, TXT, MD, HTML, DOCX, FB2, CBZ/ZIP, JPG/PNG · MOBI/AZW3 için ne yapacağını da söyler</p>
+    </section>
+    <input id="file" type="file" multiple hidden />
+
+    <section id="list" class="list" aria-live="polite"></section>
+
+    <div class="actions" id="actions" hidden>
+      <button id="convertAll" class="primary">Hepsini dönüştür</button>
+      <button id="zipAll" disabled>Hepsini ZIP olarak indir</button>
+      <button id="clear">Listeyi temizle</button>
+    </div>
+
+    <section class="help">
+      <h2>Kindle'a nasıl gönderilir?</h2>
+      <ul>
+        <li><strong>Send to Kindle (web):</strong> amazon.com/sendtokindle sayfasından EPUB, PDF, TXT, HTML ve resim yükleyebilirsin. Dosya başına sınır 200 MB.</li>
+        <li><strong>E-posta:</strong> Kindle'ının e-posta adresine ek olarak gönder. Gönderen adresin Amazon hesabında onaylı listede olmalı.</li>
+        <li><strong>Kindle uygulaması:</strong> Telefonda dosyayı paylaş menüsünden Kindle uygulamasına gönder.</li>
+        <li><strong>USB:</strong> Kindle'ı bağla, dosyayı <code>documents</code> klasörüne kopyala. MOBI/AZW3 için tek yol bu.</li>
+      </ul>
+      <h2>Hangi seçenek ne yapar?</h2>
+      <ul>
+        <li><strong>EPUB onar:</strong> Amazon'un "dosya gönderilemedi" diye reddettiği yaygın sorunları düzeltir. Yazı boyutu, yazı tipi ve sözlük Kindle'da çalışır.</li>
+        <li><strong>TXT, Word, FB2, Markdown, HTML → EPUB:</strong> Bölümleri bulur, içindekiler oluşturur, Türkçe karakter kodlamasını düzeltir.</li>
+        <li><strong>PDF kenar kırpma:</strong> Beyaz kenarları atar, yazı ekranda daha büyük görünür. Metin keskin kalır.</li>
+        <li><strong>PDF yeniden sayfalama:</strong> Taranmış kitaplarda her sayfayı ekrana tam oturtur, iki sayfalık taramaları böler.</li>
+        <li><strong>İki sütunu ayır:</strong> Akademik makalelerde sütunları alt alta, ekran genişliğinde gösterir.</li>
+        <li><strong>PDF → EPUB (deneysel):</strong> Düz metinli PDF'lerde yazı boyutunu ayarlanabilir yapar. Tablolar ve resimler kaybolur.</li>
+        <li><strong>Çizgi roman/manga:</strong> Kenarları kırpar, çift sayfaları böler, ekrana göre küçültür ve griye çevirir.</li>
+      </ul>
+      <p class="hint">DRM korumalı ya da şifreli dosyalar açılmaz; bu araç yalnızca okuma hakkın olan korumasız dosyalar içindir.</p>
+    </section>
+  </main>
+  <footer>Kindle Dönüştür · açık kaynak · dosyaların cihazından çıkmaz</footer>
+</body>
+</html>

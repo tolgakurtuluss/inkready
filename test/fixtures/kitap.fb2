@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FictionBook xmlns="http://www.gribuser.ru/xml/fictionbook/2.0" xmlns:l="http://www.w3.org/1999/xlink">
+<description><title-info><author><first-name>Ahmet</first-name><last-name>Yazar</last-name></author><book-title>FB2 Kitabı</book-title><lang>tr</lang><coverpage><image l:href="#cover.png"/></coverpage></title-info></description>
+<body><title><p>FB2 Kitabı</p></title>
+<section><title><p>Birinci Kısım</p></title>
+ <section><title><p>Bölüm 1</p></title><epigraph><p>Söz</p><text-author>Biri</text-author></epigraph><p>Merhaba <emphasis>dünya</emphasis> &amp; herkes.</p><empty-line/><p>Son.</p></section>
+ <section><title><p>Bölüm 2</p></title><poem><stanza><v>Dize bir</v><v>Dize iki</v></stanza></poem><image l:href="#cover.png"/></section>
+</section></body>
+<body name="notes"><section id="n1"><title><p>1</p></title><p>Bir not.</p></section></body>
+<binary id="cover.png" content-type="image/png">iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==</binary>
+</FictionBook>
