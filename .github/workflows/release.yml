@@ -111,6 +111,16 @@ jobs:
           mkdir -p "$GITHUB_WORKSPACE/dist"
           cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/dist/InkReady-${{ steps.v.outputs.version }}.apk"
           echo "$SIGNING" > "$GITHUB_WORKSPACE/dist/signing.txt"
+      - name: Check the APK
+        run: |
+          apk="dist/InkReady-${{ steps.v.outputs.version }}.apk"
+          bt="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          "$bt/apksigner" verify --print-certs "$apk" | head -3
+          "$bt/aapt2" dump badging "$apk" | head -2
+          for f in assets/public/index.html assets/public/reader.html assets/public/app.js assets/public/vendor/capacitor-core.mjs assets/public/vendor/pdf.worker.min.mjs; do
+            unzip -l "$apk" "$f" > /dev/null || { echo "missing $f"; exit 1; }
+          done
+          echo "APK contents OK"
       - uses: actions/upload-artifact@v4
         with:
           name: android
