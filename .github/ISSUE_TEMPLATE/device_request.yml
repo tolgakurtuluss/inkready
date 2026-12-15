@@ -1,0 +1,29 @@
+name: Add or fix an e-reader
+description: Your device is missing or its screen size is wrong.
+labels: [device]
+body:
+  - type: input
+    id: name
+    attributes:
+      label: Device name and year
+      placeholder: PocketBook InkPad 4 (2023)
+    validations:
+      required: true
+  - type: input
+    id: screen
+    attributes:
+      label: Screen resolution in pixels
+      placeholder: 1404 × 1872
+    validations:
+      required: true
+  - type: checkboxes
+    id: color
+    attributes:
+      label: Screen
+      options:
+        - label: It has a colour screen
+  - type: input
+    id: source
+    attributes:
+      label: Where the numbers come from
+      description: A spec page or the maker's site, so others can check.

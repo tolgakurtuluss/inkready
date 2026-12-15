@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>EPUB'ı Kindle için AZW3'e çevir, kitabı hiçbir yere yüklemeden · InkReady</title>
+  <meta name="description" content="Çevrimiçi dönüştürücüler kitabını sunucuya yükler. InkReady AZW3 dosyasını doğrudan tarayıcında, telefonunda ya da bilgisayarında yazar." />
+  <link rel="canonical" href="https://tolgakurtuluss.github.io/inkready/tr/rehber/epub-azw3-donustur.html" />
+  <link rel="alternate" hreflang="en" href="https://tolgakurtuluss.github.io/inkready/guides/epub-to-azw3.html" />
+  <link rel="alternate" hreflang="tr" href="https://tolgakurtuluss.github.io/inkready/tr/rehber/epub-azw3-donustur.html" />
+  <link rel="alternate" hreflang="x-default" href="https://tolgakurtuluss.github.io/inkready/guides/epub-to-azw3.html" />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="InkReady" />
+  <meta property="og:title" content="EPUB'ı Kindle için AZW3'e çevir, kitabı hiçbir yere yüklemeden · InkReady" />
+  <meta property="og:description" content="Çevrimiçi dönüştürücüler kitabını sunucuya yükler. InkReady AZW3 dosyasını doğrudan tarayıcında, telefonunda ya da bilgisayarında yazar." />
+  <meta property="og:url" content="https://tolgakurtuluss.github.io/inkready/tr/rehber/epub-azw3-donustur.html" />
+  <meta property="og:image" content="https://tolgakurtuluss.github.io/inkready/assets/og.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:locale" content="tr_TR" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="theme-color" content="#16202c" />
+  <meta name="color-scheme" content="light dark" />
+  <link rel="icon" href="../../web/icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="../../web/icon-192.png" />
+  <link rel="stylesheet" href="../../assets/site.css" />
+  <script>
+    // E-reader browsers get the simple page; old links with a query string go straight to the app.
+    (function () {
+      var ua = navigator.userAgent || '';
+      if (/Kobo|PocketBook|Ink ?Pad|Kindle|tolino|Nook|Cybook|Bookeen/i.test(ua)) { location.replace('../../web/reader.html'); return; }
+      if (false) location.replace('../../web/' + location.search + location.hash);
+    })();
+  </script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"HowTo","name":"EPUB'ı Kindle için AZW3'e çevir, kitabı hiçbir yere yüklemeden","description":"Çevrimiçi dönüştürücüler kitabını sunucuya yükler. InkReady AZW3 dosyasını doğrudan tarayıcında, telefonunda ya da bilgisayarında yazar.","inLanguage":"tr","url":"https://tolgakurtuluss.github.io/inkready/tr/rehber/epub-azw3-donustur.html","tool":{"@type":"HowToTool","name":"InkReady"}}</script>
+</head>
+<body>
+  <header class="top">
+    <div class="wrap top-in">
+      <a class="brand" href="../../tr/"><img src="../../web/icon.svg" alt="" width="30" height="30" /> InkReady</a>
+      <nav>
+        <a href="../../tr/#guides">Rehberler</a>
+        <a href="https://github.com/tolgakurtuluss/inkready">GitHub</a>
+        <a href="../../guides/epub-to-azw3.html" hreflang="en" lang="en">English</a>
+        <a class="btn small" href="../../web/">Uygulamayı aç</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap article">
+    <p class="crumbs"><a href="../../tr/">InkReady</a> › <a href="../../tr/#guides">Rehberler</a></p>
+    <article>
+      <h1>EPUB'ı Kindle için AZW3'e çevir, kitabı hiçbir yere yüklemeden</h1>
+      <p class="lede">AZW3 (KF8 olarak da bilinir), bölümleri, içindekileri, resimleri ve gömülü yazı tiplerini koruyan Kindle biçimidir. Kitabı USB ile kopyaladığında Kindle'ın açtığı biçim budur.</p>
+<h2>Neden tarayıcıda çevirmeli?</h2>
+<p>Çevrimiçi EPUB'tan AZW3'e dönüştürücülerin çoğu dosyanı kendi sunucusuna yükler, orada çevirir ve sonucu indirmene izin verir. İş görür ama kitabın, notların ya da özel belgelerin başkasının bilgisayarından geçer. InkReady bütün dönüştürmeyi kendi cihazında yapar: sayfa bir kez yüklenir, sonra internet olmadan da çalışır.</p>
+<h2>Nasıl yapılır?</h2>
+<ol>
+<li><a href="../../web/">InkReady</a>'yi aç ve Kindle'ını seç.</li>
+<li>Bir ya da birkaç EPUB ekle. TXT, Markdown, HTML, Word, LibreOffice ve FB2 dosyaları da olur.</li>
+<li><strong>Kindle AZW3</strong> seçili kalsın, Tümünü dönüştür'e bas.</li>
+<li>Dosyaları tek tek ya da ZIP olarak indir ve Kindle'ın <code>documents</code> klasörüne kopyala.</li>
+</ol>
+<h2>Neler korunur?</h2>
+<ul>
+<li>Bölümler ve iç içe başlıklarıyla içindekiler.</li>
+<li>Dipnotlar ve çapraz göndermeler gibi kitap içi bağlantılar.</li>
+<li>Resimler (büyük olanlar küçültülür) ve Kindle'ın kitaplıkta gösterdiği kapak.</li>
+<li>Gömülü yazı tipleri ve Türkçe, Japonca, emoji gibi Latin dışı karakterler.</li>
+</ul>
+<h2>Ne zaman Send to Kindle daha iyi?</h2>
+<p>Kitabın hesabındaki bütün Kindle'lara ve uygulamalara eşitlenmesini istiyorsan EPUB'ı Send to Kindle ile gönder. Amazon onu kendi biçimine çevirir ve okuma konumunu bulutta tutar. Yalnızca tek cihazda okuyacağın kitaplar için USB ile AZW3 daha hızlıdır ve gizli kalır.</p>
+<p>InkReady küçük bir komut satırı aracı olarak da çalışır: <code>npx github:tolgakurtuluss/inkready kitap.epub --device kpw6</code> AZW3 dosyasını özgün dosyanın yanına yazar.</p>
+    </article>
+    <aside class="more">
+      <h2>Rehberler</h2>
+      <ul>
+          <li><a href="../../tr/rehber/kindle-epub-gorunmuyor.html">Kindle EPUB göstermiyor</a></li>
+          <li><a href="../../tr/rehber/kobo-kepub.html">Kobo için KEPUB</a></li>
+          <li><a href="../../tr/rehber/e-okuyucuda-pdf.html">PDF'yi e-okuyucuya uydur</a></li>
+      </ul>
+    </aside>
+  </main>
+
+  <section class="cta">
+    <div class="wrap">
+      <h2>Kendi kitabınla dene</h2>
+      <p>E-okuyucunu seç, dosyayı bırak, sonucu kopyala. Hiçbir şey yüklenmez.</p>
+      <p class="buttons"><a class="btn" href="../../web/">InkReady'yi aç</a> <a class="btn ghost" href="../../web/?sample=1">Örnek kitapla dene</a></p>
+    </div>
+  </section>
+  <footer class="foot">
+    <div class="wrap">
+      <p>Ücretsiz ve açık kaynak (MIT). Sürüm 0.4.0. <a href="https://github.com/tolgakurtuluss/inkready">GitHub</a> · <a href="https://github.com/tolgakurtuluss/inkready/issues/new/choose">Sorun bildir</a> · <a href="../../web/reader.html">E-okuyucu sayfası</a></p>
+    </div>
+  </footer>
+</body>
+</html>

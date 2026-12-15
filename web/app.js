@@ -529,6 +529,18 @@ async function takeSharedFiles() {
   history.replaceState(null, '', location.pathname);
   if (files.length) addFiles(files);
 }
+// ---------- sample book ("Try a sample", or ?sample in the address) ----------
+async function addSample() {
+  const res = await fetch('samples/inkready-sample.epub');
+  if (!res.ok) throw new Error(String(res.status));
+  addFiles([new File([await res.blob()], 'inkready-sample.epub', { type: 'application/epub+zip' })]);
+}
+$('sampleBtn').onclick = () => addSample().catch(() => toast(t('sample.failed')));
+if (new URLSearchParams(location.search).has('sample')) {
+  history.replaceState(null, '', location.pathname);
+  addSample().catch(() => toast(t('sample.failed')));
+}
+
 if ('launchQueue' in window) {
   window.launchQueue.setConsumer(async (params) => {
     const files = await Promise.all((params.files || []).map((h) => h.getFile()));

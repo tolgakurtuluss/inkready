@@ -174,7 +174,18 @@ for (const d of DEVICES) {
     if (d.brand === 'kobo' && ['epub', 'txt'].includes(ty) && !/kepub/.test(first)) { failed++; console.log(`✗ ${d.id}: KEPUB önerilmedi`); }
     if (d.brand === 'kindle' && ['epub', 'txt', 'odt'].includes(ty) && !/azw3/.test(first)) { failed++; console.log(`✗ ${d.id}: AZW3 önerilmedi`); }
     if (d.brand === 'kindle' && ty === 'epub' && !modesFor(ty, d).some((x) => x.id === 'epub-fix')) { failed++; console.log(`✗ ${d.id}: Send to Kindle için EPUB seçeneği yok`); }
+    if (d.brand !== 'kindle' && modesFor(ty, d).some((x) => /Send to Kindle/.test(x.label))) { failed++; console.log(`✗ ${d.id}: Kindle dışı cihazda Send to Kindle yazıyor`); }
   }
+}
+// The sample book behind "Try a sample" is a valid EPUB that converts for Kindle and Kobo.
+{
+  const sample = new Uint8Array(readFileSync(new URL('../web/samples/inkready-sample.epub', import.meta.url)));
+  try {
+    const kindle = await convertText('epub', sample, 'inkready-sample.epub', {}, 'epub-azw3');
+    const kobo = await convertText('epub', sample, 'inkready-sample.epub', {}, 'epub-kepub');
+    if (!kindle.name.endsWith('.azw3') || !kobo.name.endsWith('.kepub.epub')) throw new Error(kindle.name + ' ' + kobo.name);
+    console.log('✓ örnek kitap: AZW3 ve KEPUB');
+  } catch (e) { failed++; console.log('✗ örnek kitap', e.message); }
 }
 // The service worker precaches every file of the web app, and versions agree.
 {

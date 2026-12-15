@@ -1,0 +1,31 @@
+name: Something doesn't work
+description: A conversion failed, a book looks wrong, or the app misbehaves.
+labels: [bug]
+body:
+  - type: input
+    id: device
+    attributes:
+      label: E-reader
+      description: The device you picked in InkReady, and the real device if different.
+      placeholder: Kindle Colorsoft
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where did you use InkReady?
+      options: [Web app in a browser, Installed web app, Android app, Command line (npm), E-reader page]
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you added, which option you chose, and what went wrong.
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: Browser, version and file
+      description: Browser and InkReady version (shown at the bottom of the app). Attach the file only if it is yours to share and has no DRM.

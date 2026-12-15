@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://tolgakurtuluss.github.io/inkready/sitemap.xml

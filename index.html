@@ -1,14 +1,140 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>InkReady</title>
-<meta http-equiv="refresh" content="0; url=web/">
-<link rel="canonical" href="web/">
-<script>location.replace('web/' + location.search + location.hash);</script>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>InkReady: convert books for Kindle, Kobo and every e-reader, right in your browser</title>
+  <meta name="description" content="Free, open-source e-book converter. EPUB to AZW3 for Kindle, KEPUB for Kobo, PDFs cropped to your screen, comics to CBZ. Nothing is uploaded." />
+  <link rel="canonical" href="https://tolgakurtuluss.github.io/inkready/" />
+  <link rel="alternate" hreflang="tr" href="https://tolgakurtuluss.github.io/inkready/tr/" />
+  <link rel="alternate" hreflang="en" href="https://tolgakurtuluss.github.io/inkready/" />
+  <link rel="alternate" hreflang="x-default" href="https://tolgakurtuluss.github.io/inkready/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="InkReady" />
+  <meta property="og:title" content="InkReady: convert books for Kindle, Kobo and every e-reader, right in your browser" />
+  <meta property="og:description" content="Free, open-source e-book converter. EPUB to AZW3 for Kindle, KEPUB for Kobo, PDFs cropped to your screen, comics to CBZ. Nothing is uploaded." />
+  <meta property="og:url" content="https://tolgakurtuluss.github.io/inkready/" />
+  <meta property="og:image" content="https://tolgakurtuluss.github.io/inkready/assets/og.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:locale" content="en_US" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="theme-color" content="#16202c" />
+  <meta name="color-scheme" content="light dark" />
+  <link rel="icon" href="web/icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="web/icon-192.png" />
+  <link rel="stylesheet" href="assets/site.css" />
+  <script>
+    // E-reader browsers get the simple page; old links with a query string go straight to the app.
+    (function () {
+      var ua = navigator.userAgent || '';
+      if (/Kobo|PocketBook|Ink ?Pad|Kindle|tolino|Nook|Cybook|Bookeen/i.test(ua)) { location.replace('web/reader.html'); return; }
+      if (location.search || (window.matchMedia && matchMedia('(display-mode: standalone)').matches)) location.replace('web/' + location.search + location.hash);
+    })();
+  </script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"InkReady","applicationCategory":"UtilitiesApplication","operatingSystem":"Web, Android, Windows, macOS, Linux, iOS","description":"Free, open-source e-book converter. EPUB to AZW3 for Kindle, KEPUB for Kobo, PDFs cropped to your screen, comics to CBZ. Nothing is uploaded.","url":"https://tolgakurtuluss.github.io/inkready/","softwareVersion":"0.4.0","license":"https://opensource.org/licenses/MIT","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"inLanguage":["en","tr"],"image":"https://tolgakurtuluss.github.io/inkready/assets/og.png"}</script>
 </head>
 <body>
-<p>Opening InkReady… If nothing happens, <a href="web/">open the app</a>.</p>
+  <header class="top">
+    <div class="wrap top-in">
+      <a class="brand" href=""><img src="web/icon.svg" alt="" width="30" height="30" /> InkReady</a>
+      <nav>
+        <a href="#guides">Guides</a>
+        <a href="https://github.com/tolgakurtuluss/inkready">GitHub</a>
+        <a href="tr/" hreflang="tr" lang="tr">Türkçe</a>
+        <a class="btn small" href="web/">Open the app</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="wrap hero-in">
+        <div class="hero-text">
+          <h1>Make any book ready for your e‑reader</h1>
+          <p class="sub">Convert EPUB, PDF, Word, TXT and comics for Kindle, Kobo, PocketBook, tolino, Boox and reMarkable. Free, open source, and your files never leave your device.</p>
+          <p class="buttons"><a class="btn" href="web/">Open InkReady</a> <a class="btn ghost" href="web/?sample=1">Try a sample book</a></p>
+          <ul class="badges"><li>Works offline</li><li>Android app</li><li>Installs on any computer</li><li>Command line via npm</li></ul>
+        </div>
+        <div class="hero-shots">
+          <img class="shot desk" src="assets/screenshot-desktop.png" width="928" height="1060" alt="InkReady converting a book for a Kindle Colorsoft" />
+          <img class="shot phone" src="assets/screenshot-phone.png" width="780" height="1688" alt="InkReady on a phone, converting a book to KEPUB for a Kobo" loading="lazy" />
+        </div>
+      </div>
+    </section>
+
+    <section class="wrap">
+      <h2>Why InkReady</h2>
+      <div class="grid">
+        <div class="feat"><h3>Nothing is uploaded</h3><p>Conversion runs in your browser or on your phone. Private documents stay private, and it works on a plane.</p></div>
+        <div class="feat"><h3>Made for your exact device</h3><p>38 device profiles with real screen sizes, plus a custom size for anything else.</p></div>
+        <div class="feat"><h3>Kindle books over USB</h3><p>Writes AZW3, the format a Kindle opens when you copy a book with a cable. EPUB stays available for Send to Kindle.</p></div>
+        <div class="feat"><h3>KEPUB for Kobo</h3><p>Faster page turns, time left in the chapter and reading stats, for your own books too.</p></div>
+        <div class="feat"><h3>PDFs that fit</h3><p>Crops margins, splits two-column papers, re-paginates scans, or reflows the text so the font size is adjustable.</p></div>
+        <div class="feat"><h3>Comics and manga</h3><p>Screen-sized CBZ or PDF, borders cropped, spreads split, right-to-left order for manga.</p></div>
+        <div class="feat"><h3>Wi-Fi inbox</h3><p>Start it on your phone or computer, open the address in the e-reader's browser and tap a book to download it.</p></div>
+        <div class="feat"><h3>Refuses DRM</h3><p>InkReady is for books you have the right to read. DRM-protected and encrypted files are left alone.</p></div>
+      </div>
+    </section>
+
+    <section class="wrap">
+      <h2>Three steps</h2>
+      <ol class="steps">
+        <li><h3>Pick your e-reader</h3><p>Kindle, Kobo, PocketBook, tolino, Boox, reMarkable, Nook or a custom screen.</p></li>
+        <li><h3>Drop your files</h3><p>InkReady picks the best format and options for that device.</p></li>
+        <li><h3>Copy or send</h3><p>USB, the Share button, Send to Kindle, Dropbox or the Wi-Fi inbox. The app shows the way for your device.</p></li>
+      </ol>
+    </section>
+
+    <section class="wrap">
+      <h2>How it compares</h2>
+      <div class="table-wrap"><table>
+        <thead><tr><th></th><th class="us">InkReady</th><th>Online converters</th><th>calibre</th></tr></thead>
+        <tbody><tr><th scope="row">Your file is uploaded</th><td class="us">No</td><td>Yes</td><td>No</td></tr><tr><th scope="row">Works on a phone</th><td class="us">Yes</td><td>Yes</td><td>No</td></tr><tr><th scope="row">Needs an install</th><td class="us">No (optional)</td><td>No</td><td>Yes</td></tr><tr><th scope="row">Device-specific output</th><td class="us">Yes, 38 profiles</td><td>Sometimes</td><td>Yes</td></tr><tr><th scope="row">Price</th><td class="us">Free</td><td>Free tier, paid plans</td><td>Free</td></tr></tbody>
+      </table></div>
+      <p class="note">calibre is a great desktop library manager with many more features. InkReady is the quick way to get one book ready, on any device.</p>
+    </section>
+
+    <section class="wrap">
+      <h2>Get InkReady</h2>
+      <div class="grid get">
+        <div class="feat"><h3>Web</h3><p>Open it in any modern browser. It works offline after the first visit.</p><p><a href="web/">Open the app →</a></p></div>
+        <div class="feat"><h3>Android</h3><p>Download the APK from the latest release and open it.</p><p><a href="https://github.com/tolgakurtuluss/inkready/releases/latest">Latest release →</a></p></div>
+        <div class="feat"><h3>Windows, macOS, Linux, iPhone</h3><p>Open the web app and choose Install app, or Share → Add to Home Screen on iPhone.</p><p><a href="web/">Install from the app →</a></p></div>
+        <div class="feat"><h3>Command line</h3><p><code>npx github:tolgakurtuluss/inkready book.epub</code> with Node.js 20 or newer.</p><p><a href="https://github.com/tolgakurtuluss/inkready#command-line-npm">Read the docs →</a></p></div>
+      </div>
+    </section>
+
+    <section class="wrap" id="guides">
+      <h2>Guides</h2>
+      <ul class="guides">
+        <li><a href="guides/kindle-not-showing-epub.html"><strong>Kindle doesn't show EPUB files</strong><span>A Kindle never lists an EPUB copied over USB. Convert it to AZW3 in your browser, or send the EPUB with Send to Kindle.</span></a></li>
+        <li><a href="guides/epub-to-azw3.html"><strong>EPUB to AZW3 without uploading</strong><span>Online converters upload your book to a server. InkReady writes the AZW3 file right in your browser, on your phone or computer.</span></a></li>
+        <li><a href="guides/kobo-kepub.html"><strong>KEPUB files for Kobo</strong><span>Kobo reads plain EPUB, but its own KEPUB format turns pages faster and shows time left in a chapter. Make KEPUB in your browser.</span></a></li>
+        <li><a href="guides/pdf-on-e-reader.html"><strong>PDFs that fit your e-reader</strong><span>A PDF keeps the printed page size, so text becomes tiny on a 6 or 7 inch screen. Crop margins, split columns or reflow the text in your browser.</span></a></li>
+      </ul>
+    </section>
+
+    <section class="wrap">
+      <h2>Questions</h2>
+      <details class="faq"><summary>Is it really free?</summary><p>Yes. InkReady is open source under the MIT license, with no account, no ads and no limits.</p></details>
+      <details class="faq"><summary>Are my books uploaded anywhere?</summary><p>No. The page and app load once, then every conversion happens on your device. You can check by turning off Wi-Fi after the page loads.</p></details>
+      <details class="faq"><summary>Can it remove DRM?</summary><p>No. InkReady refuses DRM-protected and encrypted files. Use it for your own documents, DRM-free purchases and public domain books.</p></details>
+      <details class="faq"><summary>My e-reader is not listed.</summary><p>Pick Custom screen size at the end of the device list and enter its resolution, or open an issue on GitHub so it can be added.</p></details>
+    </section>
+
+  <section class="cta">
+    <div class="wrap">
+      <h2>Try it with your own book</h2>
+      <p>Pick your e-reader, drop a file, copy the result. Nothing is uploaded.</p>
+      <p class="buttons"><a class="btn" href="web/">Open InkReady</a> <a class="btn ghost" href="web/?sample=1">Try a sample book</a></p>
+    </div>
+  </section>
+  </main>
+  <footer class="foot">
+    <div class="wrap">
+      <p>Free and open source (MIT). Version 0.4.0. <a href="https://github.com/tolgakurtuluss/inkready">GitHub</a> · <a href="https://github.com/tolgakurtuluss/inkready/issues/new/choose">Report a problem</a> · <a href="web/reader.html">E-reader page</a></p>
+    </div>
+  </footer>
 </body>
 </html>

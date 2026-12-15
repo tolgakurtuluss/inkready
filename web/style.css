@@ -134,3 +134,7 @@ html.eink button, html.eink a.download, html.eink select { min-height: 48px; }
 html.eink .actions { background: #fff; border-top: 2px solid #000; }
 html.eink .status.err, html.eink .status.warn { font-weight: 700; }
 html.eink #einkBtn { background: #000; color: #fff; }
+
+/* "Try a sample" line under the drop zone */
+.sample-line { text-align: center; margin: 10px 0 0; }
+button.linkish { background: none; border: 0; padding: 4px 6px; min-height: 0; color: var(--accent, inherit); text-decoration: underline; text-underline-offset: 3px; font: inherit; font-size: .92rem; cursor: pointer; box-shadow: none; }

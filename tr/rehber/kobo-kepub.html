@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Kobo için KEPUB dosyası yap: daha hızlı sayfa çevirme ve okuma istatistikleri · InkReady</title>
+  <meta name="description" content="Kobo düz EPUB okur ama kendi KEPUB biçimi sayfaları daha hızlı çevirir ve bölümde kalan süreyi gösterir. KEPUB'ı tarayıcında yap." />
+  <link rel="canonical" href="https://tolgakurtuluss.github.io/inkready/tr/rehber/kobo-kepub.html" />
+  <link rel="alternate" hreflang="en" href="https://tolgakurtuluss.github.io/inkready/guides/kobo-kepub.html" />
+  <link rel="alternate" hreflang="tr" href="https://tolgakurtuluss.github.io/inkready/tr/rehber/kobo-kepub.html" />
+  <link rel="alternate" hreflang="x-default" href="https://tolgakurtuluss.github.io/inkready/guides/kobo-kepub.html" />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="InkReady" />
+  <meta property="og:title" content="Kobo için KEPUB dosyası yap: daha hızlı sayfa çevirme ve okuma istatistikleri · InkReady" />
+  <meta property="og:description" content="Kobo düz EPUB okur ama kendi KEPUB biçimi sayfaları daha hızlı çevirir ve bölümde kalan süreyi gösterir. KEPUB'ı tarayıcında yap." />
+  <meta property="og:url" content="https://tolgakurtuluss.github.io/inkready/tr/rehber/kobo-kepub.html" />
+  <meta property="og:image" content="https://tolgakurtuluss.github.io/inkready/assets/og.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:locale" content="tr_TR" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="theme-color" content="#16202c" />
+  <meta name="color-scheme" content="light dark" />
+  <link rel="icon" href="../../web/icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="../../web/icon-192.png" />
+  <link rel="stylesheet" href="../../assets/site.css" />
+  <script>
+    // E-reader browsers get the simple page; old links with a query string go straight to the app.
+    (function () {
+      var ua = navigator.userAgent || '';
+      if (/Kobo|PocketBook|Ink ?Pad|Kindle|tolino|Nook|Cybook|Bookeen/i.test(ua)) { location.replace('../../web/reader.html'); return; }
+      if (false) location.replace('../../web/' + location.search + location.hash);
+    })();
+  </script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"HowTo","name":"Kobo için KEPUB dosyası yap: daha hızlı sayfa çevirme ve okuma istatistikleri","description":"Kobo düz EPUB okur ama kendi KEPUB biçimi sayfaları daha hızlı çevirir ve bölümde kalan süreyi gösterir. KEPUB'ı tarayıcında yap.","inLanguage":"tr","url":"https://tolgakurtuluss.github.io/inkready/tr/rehber/kobo-kepub.html","tool":{"@type":"HowToTool","name":"InkReady"}}</script>
+</head>
+<body>
+  <header class="top">
+    <div class="wrap top-in">
+      <a class="brand" href="../../tr/"><img src="../../web/icon.svg" alt="" width="30" height="30" /> InkReady</a>
+      <nav>
+        <a href="../../tr/#guides">Rehberler</a>
+        <a href="https://github.com/tolgakurtuluss/inkready">GitHub</a>
+        <a href="../../guides/kobo-kepub.html" hreflang="en" lang="en">English</a>
+        <a class="btn small" href="../../web/">Uygulamayı aç</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap article">
+    <p class="crumbs"><a href="../../tr/">InkReady</a> › <a href="../../tr/#guides">Rehberler</a></p>
+    <article>
+      <h1>Kobo için KEPUB dosyası yap: daha hızlı sayfa çevirme ve okuma istatistikleri</h1>
+      <p class="lede">Her Kobo EPUB açar ama Kobo mağazasından alınan kitaplar KEPUB adlı başka bir motor kullanır. Kendi kitapların da bu motoru kullanabilir ve fark hemen hissedilir.</p>
+<h2>KEPUB ne kazandırır?</h2>
+<ul>
+<li>Uzun bölümlerde daha hızlı sayfa çevirme.</li>
+<li>Bölümde ve kitapta kalan süre, okuma istatistikleri.</li>
+<li>Açılır pencerede gösterilen dipnotlar.</li>
+</ul>
+<p>Kobo'da düz EPUB, heceleme konusunda daha iyi olan eski bir motoru kullanır, bu yüzden bazı okurlar bazı kitaplarda onu tercih eder. InkReady seçimi sana bırakır.</p>
+<h2>KEPUB nasıl yapılır?</h2>
+<ol>
+<li><a href="../../web/">InkReady</a>'yi aç ve Kobo modelini seç (Clara, Libra, Sage, Elipsa ve renkli modeller listede).</li>
+<li>EPUB, Word, TXT ya da başka dosyaları bırak. İlk seçenek <strong>Kobo KEPUB</strong> olur.</li>
+<li>Dönüştür, sonra <code>.kepub.epub</code> dosyalarını USB ile Kobo'ya kopyala.</li>
+</ol>
+<p>Çift uzantıyı, yani <code>.kepub.epub</code>'u koru: Kobo KEPUB motorunu kullanacağını buradan anlar.</p>
+<h2>Kablosuz yollar</h2>
+<ul>
+<li><strong>Dropbox</strong>: Forma, Sage, Elipsa, Elipsa 2E ve Libra Colour, Apps/Rakuten Kobo klasörünü eşitler (Clara için Kobo Plus gerekir).</li>
+<li><strong>Wi-Fi gelen kutusu</strong>: telefonunda ya da bilgisayarında <code>npx github:tolgakurtuluss/inkready ui --lan</code> çalıştır, adresi Kobo'nun tarayıcısında aç ve kitaba dokunup indir.</li>
+</ul>
+<p>Çizgi romanlar farklı işler: InkReady onları Kobo'nun ekranına göre boyutlanmış CBZ dosyalarına çevirir, manga için sayfa sırası sağdan sola olur.</p>
+    </article>
+    <aside class="more">
+      <h2>Rehberler</h2>
+      <ul>
+          <li><a href="../../tr/rehber/kindle-epub-gorunmuyor.html">Kindle EPUB göstermiyor</a></li>
+          <li><a href="../../tr/rehber/epub-azw3-donustur.html">EPUB'ı yüklemeden AZW3'e çevir</a></li>
+          <li><a href="../../tr/rehber/e-okuyucuda-pdf.html">PDF'yi e-okuyucuya uydur</a></li>
+      </ul>
+    </aside>
+  </main>
+
+  <section class="cta">
+    <div class="wrap">
+      <h2>Kendi kitabınla dene</h2>
+      <p>E-okuyucunu seç, dosyayı bırak, sonucu kopyala. Hiçbir şey yüklenmez.</p>
+      <p class="buttons"><a class="btn" href="../../web/">InkReady'yi aç</a> <a class="btn ghost" href="../../web/?sample=1">Örnek kitapla dene</a></p>
+    </div>
+  </section>
+  <footer class="foot">
+    <div class="wrap">
+      <p>Ücretsiz ve açık kaynak (MIT). Sürüm 0.4.0. <a href="https://github.com/tolgakurtuluss/inkready">GitHub</a> · <a href="https://github.com/tolgakurtuluss/inkready/issues/new/choose">Sorun bildir</a> · <a href="../../web/reader.html">E-okuyucu sayfası</a></p>
+    </div>
+  </footer>
+</body>
+</html>

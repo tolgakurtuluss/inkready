@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Convert EPUB to AZW3 for Kindle, without uploading the book · InkReady</title>
+  <meta name="description" content="Online converters upload your book to a server. InkReady writes the AZW3 file right in your browser, on your phone or computer." />
+  <link rel="canonical" href="https://tolgakurtuluss.github.io/inkready/guides/epub-to-azw3.html" />
+  <link rel="alternate" hreflang="tr" href="https://tolgakurtuluss.github.io/inkready/tr/rehber/epub-azw3-donustur.html" />
+  <link rel="alternate" hreflang="en" href="https://tolgakurtuluss.github.io/inkready/guides/epub-to-azw3.html" />
+  <link rel="alternate" hreflang="x-default" href="https://tolgakurtuluss.github.io/inkready/guides/epub-to-azw3.html" />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="InkReady" />
+  <meta property="og:title" content="Convert EPUB to AZW3 for Kindle, without uploading the book · InkReady" />
+  <meta property="og:description" content="Online converters upload your book to a server. InkReady writes the AZW3 file right in your browser, on your phone or computer." />
+  <meta property="og:url" content="https://tolgakurtuluss.github.io/inkready/guides/epub-to-azw3.html" />
+  <meta property="og:image" content="https://tolgakurtuluss.github.io/inkready/assets/og.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:locale" content="en_US" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="theme-color" content="#16202c" />
+  <meta name="color-scheme" content="light dark" />
+  <link rel="icon" href="../web/icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="../web/icon-192.png" />
+  <link rel="stylesheet" href="../assets/site.css" />
+  <script>
+    // E-reader browsers get the simple page; old links with a query string go straight to the app.
+    (function () {
+      var ua = navigator.userAgent || '';
+      if (/Kobo|PocketBook|Ink ?Pad|Kindle|tolino|Nook|Cybook|Bookeen/i.test(ua)) { location.replace('../web/reader.html'); return; }
+      if (false) location.replace('../web/' + location.search + location.hash);
+    })();
+  </script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"HowTo","name":"Convert EPUB to AZW3 for Kindle, without uploading the book","description":"Online converters upload your book to a server. InkReady writes the AZW3 file right in your browser, on your phone or computer.","inLanguage":"en","url":"https://tolgakurtuluss.github.io/inkready/guides/epub-to-azw3.html","tool":{"@type":"HowToTool","name":"InkReady"}}</script>
+</head>
+<body>
+  <header class="top">
+    <div class="wrap top-in">
+      <a class="brand" href="../"><img src="../web/icon.svg" alt="" width="30" height="30" /> InkReady</a>
+      <nav>
+        <a href="../#guides">Guides</a>
+        <a href="https://github.com/tolgakurtuluss/inkready">GitHub</a>
+        <a href="../tr/rehber/epub-azw3-donustur.html" hreflang="tr" lang="tr">Türkçe</a>
+        <a class="btn small" href="../web/">Open the app</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap article">
+    <p class="crumbs"><a href="../">InkReady</a> › <a href="../#guides">Guides</a></p>
+    <article>
+      <h1>Convert EPUB to AZW3 for Kindle, without uploading the book</h1>
+      <p class="lede">AZW3 (also called KF8) is the Kindle format that keeps chapters, a table of contents, images and your own fonts, and it is the one a Kindle opens when you copy a book over USB.</p>
+<h2>Why convert in the browser</h2>
+<p>Most online EPUB to AZW3 converters upload your file to their server, convert it there and let you download the result. That works, but your book, notes or private documents pass through someone else's computer. InkReady does the whole conversion on your own device: the page loads once, then works even without an internet connection.</p>
+<h2>How to do it</h2>
+<ol>
+<li>Open <a href="../web/">InkReady</a> and choose your Kindle.</li>
+<li>Add one or more EPUB files. TXT, Markdown, HTML, Word, LibreOffice and FB2 files work too.</li>
+<li>Keep <strong>Kindle AZW3</strong> selected and press Convert all.</li>
+<li>Download the files one by one or as a ZIP and copy them into the Kindle's <code>documents</code> folder.</li>
+</ol>
+<h2>What is kept</h2>
+<ul>
+<li>Chapters and the table of contents, including nested sections.</li>
+<li>Links inside the book, such as footnotes and cross references.</li>
+<li>Images (large ones are scaled down) and the cover, which the Kindle shows in your library.</li>
+<li>Embedded fonts and non-Latin text, such as Turkish, Japanese or emoji.</li>
+</ul>
+<h2>When to use Send to Kindle instead</h2>
+<p>If you want the book synced to every Kindle and app on your account, send the EPUB with Send to Kindle. Amazon converts it to its own format and keeps your reading position in the cloud. For books you only read on one device, AZW3 over USB is faster and stays private.</p>
+<p>InkReady is also a small command line tool: <code>npx github:tolgakurtuluss/inkready book.epub --device kpw6</code> writes an AZW3 next to the original.</p>
+    </article>
+    <aside class="more">
+      <h2>Guides</h2>
+      <ul>
+          <li><a href="../guides/kindle-not-showing-epub.html">Kindle doesn't show EPUB files</a></li>
+          <li><a href="../guides/kobo-kepub.html">KEPUB files for Kobo</a></li>
+          <li><a href="../guides/pdf-on-e-reader.html">PDFs that fit your e-reader</a></li>
+      </ul>
+    </aside>
+  </main>
+
+  <section class="cta">
+    <div class="wrap">
+      <h2>Try it with your own book</h2>
+      <p>Pick your e-reader, drop a file, copy the result. Nothing is uploaded.</p>
+      <p class="buttons"><a class="btn" href="../web/">Open InkReady</a> <a class="btn ghost" href="../web/?sample=1">Try a sample book</a></p>
+    </div>
+  </section>
+  <footer class="foot">
+    <div class="wrap">
+      <p>Free and open source (MIT). Version 0.4.0. <a href="https://github.com/tolgakurtuluss/inkready">GitHub</a> · <a href="https://github.com/tolgakurtuluss/inkready/issues/new/choose">Report a problem</a> · <a href="../web/reader.html">E-reader page</a></p>
+    </div>
+  </footer>
+</body>
+</html>

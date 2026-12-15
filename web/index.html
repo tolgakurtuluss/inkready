@@ -5,6 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>InkReady: e-reader converter</title>
   <meta name="description" content="Convert PDF, EPUB, TXT, DOCX, ODT, FB2 and comics into the best format for Kindle, Kobo, PocketBook, tolino, Boox, reMarkable and other e-readers. Runs in your browser; files never leave your device." />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="InkReady" />
+  <meta property="og:title" content="InkReady: e-reader converter" />
+  <meta property="og:description" content="Convert books for Kindle, Kobo, PocketBook, tolino, Boox and reMarkable in your browser. Nothing is uploaded." />
+  <meta property="og:url" content="https://tolgakurtuluss.github.io/inkready/web/" />
+  <meta property="og:image" content="https://tolgakurtuluss.github.io/inkready/assets/og.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="canonical" href="https://tolgakurtuluss.github.io/inkready/web/" />
   <meta name="theme-color" content="#16202c" media="(prefers-color-scheme: dark)" />
   <meta name="theme-color" content="#f5f3ee" />
   <meta name="color-scheme" content="light dark" />
@@ -123,6 +131,7 @@
         <p><span class="pill-btn" data-i18n="act.chooseFiles"></span></p>
         <p class="hint" data-i18n="drop.hint"></p>
       </div>
+      <p class="sample-line"><button id="sampleBtn" class="linkish" type="button" data-i18n="act.sample"></button></p>
       <input id="file" type="file" multiple hidden />
       <div id="listHead" class="list-head" hidden><span id="listCount"></span></div>
       <section id="list" class="list" aria-live="polite"></section>

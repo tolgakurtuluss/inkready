@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Read PDFs on a small e-reader screen: crop, split columns or reflow · InkReady</title>
+  <meta name="description" content="A PDF keeps the printed page size, so text becomes tiny on a 6 or 7 inch screen. Crop margins, split columns or reflow the text in your browser." />
+  <link rel="canonical" href="https://tolgakurtuluss.github.io/inkready/guides/pdf-on-e-reader.html" />
+  <link rel="alternate" hreflang="tr" href="https://tolgakurtuluss.github.io/inkready/tr/rehber/e-okuyucuda-pdf.html" />
+  <link rel="alternate" hreflang="en" href="https://tolgakurtuluss.github.io/inkready/guides/pdf-on-e-reader.html" />
+  <link rel="alternate" hreflang="x-default" href="https://tolgakurtuluss.github.io/inkready/guides/pdf-on-e-reader.html" />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="InkReady" />
+  <meta property="og:title" content="Read PDFs on a small e-reader screen: crop, split columns or reflow · InkReady" />
+  <meta property="og:description" content="A PDF keeps the printed page size, so text becomes tiny on a 6 or 7 inch screen. Crop margins, split columns or reflow the text in your browser." />
+  <meta property="og:url" content="https://tolgakurtuluss.github.io/inkready/guides/pdf-on-e-reader.html" />
+  <meta property="og:image" content="https://tolgakurtuluss.github.io/inkready/assets/og.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:locale" content="en_US" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="theme-color" content="#16202c" />
+  <meta name="color-scheme" content="light dark" />
+  <link rel="icon" href="../web/icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="../web/icon-192.png" />
+  <link rel="stylesheet" href="../assets/site.css" />
+  <script>
+    // E-reader browsers get the simple page; old links with a query string go straight to the app.
+    (function () {
+      var ua = navigator.userAgent || '';
+      if (/Kobo|PocketBook|Ink ?Pad|Kindle|tolino|Nook|Cybook|Bookeen/i.test(ua)) { location.replace('../web/reader.html'); return; }
+      if (false) location.replace('../web/' + location.search + location.hash);
+    })();
+  </script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"HowTo","name":"Read PDFs on a small e-reader screen: crop, split columns or reflow","description":"A PDF keeps the printed page size, so text becomes tiny on a 6 or 7 inch screen. Crop margins, split columns or reflow the text in your browser.","inLanguage":"en","url":"https://tolgakurtuluss.github.io/inkready/guides/pdf-on-e-reader.html","tool":{"@type":"HowToTool","name":"InkReady"}}</script>
+</head>
+<body>
+  <header class="top">
+    <div class="wrap top-in">
+      <a class="brand" href="../"><img src="../web/icon.svg" alt="" width="30" height="30" /> InkReady</a>
+      <nav>
+        <a href="../#guides">Guides</a>
+        <a href="https://github.com/tolgakurtuluss/inkready">GitHub</a>
+        <a href="../tr/rehber/e-okuyucuda-pdf.html" hreflang="tr" lang="tr">Türkçe</a>
+        <a class="btn small" href="../web/">Open the app</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap article">
+    <p class="crumbs"><a href="../">InkReady</a> › <a href="../#guides">Guides</a></p>
+    <article>
+      <h1>Read PDFs on a small e-reader screen: crop, split columns or reflow</h1>
+      <p class="lede">A PDF is a picture of a printed page. On a 6 or 7 inch e-reader that page shrinks until the text is hard to read. You cannot make the font bigger the way you can in an EPUB, but you can make much better use of the screen.</p>
+<h2>Four ways InkReady can help</h2>
+<ul>
+<li><strong>Crop margins</strong>: removes the white border around every page, so the text fills the screen. The text stays sharp and searchable.</li>
+<li><strong>Re-paginate scans</strong>: for scanned books, cuts pages to your screen's shape, splits two-page scans and tunes contrast for e-ink.</li>
+<li><strong>Split two columns</strong>: academic papers become one column per screen.</li>
+<li><strong>Reflow to EPUB</strong> (experimental): pulls the text out of the PDF so the font size is adjustable. Works best for plain novels; tables and formulas may come out messy.</li>
+</ul>
+<h2>How to do it</h2>
+<ol>
+<li>Open <a href="../web/">InkReady</a> and pick your e-reader, so the output matches its exact screen size.</li>
+<li>Drop the PDF and pick one of the options above.</li>
+<li>Convert, check the first pages, and try another option if a page looks wrong.</li>
+</ol>
+<h2>Notes by device</h2>
+<ul>
+<li><strong>Kindle Colorsoft</strong> shows PDFs copied over USB in black and white, whatever you do to the file.</li>
+<li><strong>Boox, reMarkable and large Kobos</strong> handle full pages well; cropping alone is often enough.</li>
+<li>Password-protected or DRM PDFs are refused.</li>
+</ul>
+    </article>
+    <aside class="more">
+      <h2>Guides</h2>
+      <ul>
+          <li><a href="../guides/kindle-not-showing-epub.html">Kindle doesn't show EPUB files</a></li>
+          <li><a href="../guides/epub-to-azw3.html">EPUB to AZW3 without uploading</a></li>
+          <li><a href="../guides/kobo-kepub.html">KEPUB files for Kobo</a></li>
+      </ul>
+    </aside>
+  </main>
+
+  <section class="cta">
+    <div class="wrap">
+      <h2>Try it with your own book</h2>
+      <p>Pick your e-reader, drop a file, copy the result. Nothing is uploaded.</p>
+      <p class="buttons"><a class="btn" href="../web/">Open InkReady</a> <a class="btn ghost" href="../web/?sample=1">Try a sample book</a></p>
+    </div>
+  </section>
+  <footer class="foot">
+    <div class="wrap">
+      <p>Free and open source (MIT). Version 0.4.0. <a href="https://github.com/tolgakurtuluss/inkready">GitHub</a> · <a href="https://github.com/tolgakurtuluss/inkready/issues/new/choose">Report a problem</a> · <a href="../web/reader.html">E-reader page</a></p>
+    </div>
+  </footer>
+</body>
+</html>

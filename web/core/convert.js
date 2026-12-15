@@ -22,9 +22,9 @@ export function modesFor(type, device) {
   const reads = new Set(b.reads);
   const native = m('pass', 'mode.pass-native');
 
-  if (type === 'epub') return kobo ? [m('epub-kepub'), m('epub-fix')] : azw3 ? [m('epub-azw3'), m('epub-fix')] : [m('epub-fix')];
+  if (type === 'epub') return kobo ? [m('epub-kepub'), m('epub-fix')] : azw3 ? [m('epub-azw3'), m('epub-fix', 'mode.epub-fix-stk')] : [m('epub-fix')];
   if (TEXT_TYPES.includes(type)) {
-    const list = kobo ? [m('to-kepub'), m('to-epub')] : azw3 ? [m('to-azw3'), m('to-epub')] : [m('to-epub')];
+    const list = kobo ? [m('to-kepub'), m('to-epub')] : azw3 ? [m('to-azw3'), m('to-epub', 'mode.to-epub-stk')] : [m('to-epub')];
     if (['fb2', 'docx'].includes(type) && reads.has(type)) list.push(native);
     return list;
   }

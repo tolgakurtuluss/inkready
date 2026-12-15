@@ -26,6 +26,7 @@ jobs:
       - run: npm test
       - run: npm run test:pdf
       - run: npm run test:ui
+      - run: npm run test:site
 
   deploy:
     needs: test
@@ -37,11 +38,15 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-      - name: Stamp the service worker with this commit
-        run: sed -i "s/__BUILD__/${GITHUB_SHA::7}/" web/sw.js
+      # Same layout as "Deploy from a branch": the landing page and guides at the root, the app in web/.
+      - name: Assemble the site
+        run: |
+          mkdir _site
+          cp -r index.html sw.js tr guides assets web sitemap.xml robots.txt .nojekyll _site/
+          sed -i "s/__BUILD__/${GITHUB_SHA::7}/" _site/web/sw.js
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: web
+          path: _site
       - id: deployment
         uses: actions/deploy-pages@v4

@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Kindle EPUB dosyasını göstermiyor mu? Nedeni ve çözümü · InkReady</title>
+  <meta name="description" content="Kindle, USB ile kopyalanan EPUB'ı hiç listelemez. Kitabı tarayıcıda AZW3'e çevir ya da EPUB'ı Send to Kindle ile gönder." />
+  <link rel="canonical" href="https://tolgakurtuluss.github.io/inkready/tr/rehber/kindle-epub-gorunmuyor.html" />
+  <link rel="alternate" hreflang="en" href="https://tolgakurtuluss.github.io/inkready/guides/kindle-not-showing-epub.html" />
+  <link rel="alternate" hreflang="tr" href="https://tolgakurtuluss.github.io/inkready/tr/rehber/kindle-epub-gorunmuyor.html" />
+  <link rel="alternate" hreflang="x-default" href="https://tolgakurtuluss.github.io/inkready/guides/kindle-not-showing-epub.html" />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="InkReady" />
+  <meta property="og:title" content="Kindle EPUB dosyasını göstermiyor mu? Nedeni ve çözümü · InkReady" />
+  <meta property="og:description" content="Kindle, USB ile kopyalanan EPUB'ı hiç listelemez. Kitabı tarayıcıda AZW3'e çevir ya da EPUB'ı Send to Kindle ile gönder." />
+  <meta property="og:url" content="https://tolgakurtuluss.github.io/inkready/tr/rehber/kindle-epub-gorunmuyor.html" />
+  <meta property="og:image" content="https://tolgakurtuluss.github.io/inkready/assets/og.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:locale" content="tr_TR" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="theme-color" content="#16202c" />
+  <meta name="color-scheme" content="light dark" />
+  <link rel="icon" href="../../web/icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="../../web/icon-192.png" />
+  <link rel="stylesheet" href="../../assets/site.css" />
+  <script>
+    // E-reader browsers get the simple page; old links with a query string go straight to the app.
+    (function () {
+      var ua = navigator.userAgent || '';
+      if (/Kobo|PocketBook|Ink ?Pad|Kindle|tolino|Nook|Cybook|Bookeen/i.test(ua)) { location.replace('../../web/reader.html'); return; }
+      if (false) location.replace('../../web/' + location.search + location.hash);
+    })();
+  </script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"HowTo","name":"Kindle EPUB dosyasını göstermiyor mu? Nedeni ve çözümü","description":"Kindle, USB ile kopyalanan EPUB'ı hiç listelemez. Kitabı tarayıcıda AZW3'e çevir ya da EPUB'ı Send to Kindle ile gönder.","inLanguage":"tr","url":"https://tolgakurtuluss.github.io/inkready/tr/rehber/kindle-epub-gorunmuyor.html","tool":{"@type":"HowToTool","name":"InkReady"}}</script>
+</head>
+<body>
+  <header class="top">
+    <div class="wrap top-in">
+      <a class="brand" href="../../tr/"><img src="../../web/icon.svg" alt="" width="30" height="30" /> InkReady</a>
+      <nav>
+        <a href="../../tr/#guides">Rehberler</a>
+        <a href="https://github.com/tolgakurtuluss/inkready">GitHub</a>
+        <a href="../../guides/kindle-not-showing-epub.html" hreflang="en" lang="en">English</a>
+        <a class="btn small" href="../../web/">Uygulamayı aç</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap article">
+    <p class="crumbs"><a href="../../tr/">InkReady</a> › <a href="../../tr/#guides">Rehberler</a></p>
+    <article>
+      <h1>Kindle EPUB dosyasını göstermiyor mu? Nedeni ve çözümü</h1>
+      <p class="lede">EPUB dosyasını kabloyla Kindle'a kopyalıyorsun, cihazı çıkarıyorsun ve kitap ortada yok. Bir şey bozuk değil: Kindle'lar kendi belleğindeki EPUB dosyalarını okumuyor.</p>
+<h2>Neden oluyor?</h2>
+<p>USB ile kopyalandığında Kindle AZW3, AZW, MOBI, PRC, KFX, PDF ve TXT açar. EPUB'ı yalnızca <strong>Send to Kindle</strong> ile kabul eder; Amazon kitabı cihaza göndermeden önce kendi sunucularında çevirir. <code>documents</code> klasörüne bırakılan EPUB'ı Colorsoft, Paperwhite, Scribe ve temel Kindle dahil hiçbir güncel Kindle göstermez.</p>
+<h2>Çözüm 1: AZW3'e çevir ve USB ile kopyala</h2>
+<ol>
+<li><a href="../../web/">InkReady</a>'yi aç ve Kindle modelini seç.</li>
+<li>EPUB dosyanı bırak. İlk seçenek <strong>Kindle AZW3</strong> olur.</li>
+<li>Dönüştür'e bas ve <code>.azw3</code> dosyasını indir.</li>
+<li>Kindle'ı bağla, dosyayı <code>documents</code> klasörüne kopyala ve cihazı çıkar.</li>
+</ol>
+<p>Dönüştürme tarayıcında yapılır, kitap cihazından çıkmaz. 2024 ve sonrası Kindle'lar telefon gibi MTP cihazı olarak bağlanır. Windows ve Linux onları normal açar; Mac'te OpenMTP ya da Android File Transfer gerekir.</p>
+<h2>Çözüm 2: EPUB'ı Send to Kindle ile gönder</h2>
+<p>Send to Kindle EPUB'ı web sayfasından (200 MB'a kadar) ya da e-postayla (onaylı listendeki bir adresten, e-posta başına 25 dosya ve 50 MB'a kadar) alır. Böyle gönderilen kitaplar <strong>Kitaplık → Belgeler</strong> altında görünür; göremiyorsan filtreye bak. Amazon dosyayı reddederse önce InkReady'nin <strong>EPUB onar</strong> seçeneğinden geçir: eksik dil bilgisi, bozuk bağlantı gibi yaygın sorunları düzeltir.</p>
+<h2>Hâlâ görünmüyor mu?</h2>
+<ul>
+<li>Dosyanın <code>.azw3</code> ile bittiğinden ve başka bir uygulamanın alt klasöründe değil, <code>documents</code> içinde olduğundan emin ol.</li>
+<li>Kabloyu çekmeden önce Kindle'ı çıkar, böylece kitaplığını yeniden tarar.</li>
+<li>Başka mağazalardan alınmış DRM'li kitaplar çevrilemez. InkReady bunları reddeder.</li>
+<li>Kindle Colorsoft, USB ile kopyalanan PDF'leri siyah beyaz gösterir; bu cihazın bilinen bir sınırı.</li>
+</ul>
+    </article>
+    <aside class="more">
+      <h2>Rehberler</h2>
+      <ul>
+          <li><a href="../../tr/rehber/epub-azw3-donustur.html">EPUB'ı yüklemeden AZW3'e çevir</a></li>
+          <li><a href="../../tr/rehber/kobo-kepub.html">Kobo için KEPUB</a></li>
+          <li><a href="../../tr/rehber/e-okuyucuda-pdf.html">PDF'yi e-okuyucuya uydur</a></li>
+      </ul>
+    </aside>
+  </main>
+
+  <section class="cta">
+    <div class="wrap">
+      <h2>Kendi kitabınla dene</h2>
+      <p>E-okuyucunu seç, dosyayı bırak, sonucu kopyala. Hiçbir şey yüklenmez.</p>
+      <p class="buttons"><a class="btn" href="../../web/">InkReady'yi aç</a> <a class="btn ghost" href="../../web/?sample=1">Örnek kitapla dene</a></p>
+    </div>
+  </section>
+  <footer class="foot">
+    <div class="wrap">
+      <p>Ücretsiz ve açık kaynak (MIT). Sürüm 0.4.0. <a href="https://github.com/tolgakurtuluss/inkready">GitHub</a> · <a href="https://github.com/tolgakurtuluss/inkready/issues/new/choose">Sorun bildir</a> · <a href="../../web/reader.html">E-okuyucu sayfası</a></p>
+    </div>
+  </footer>
+</body>
+</html>

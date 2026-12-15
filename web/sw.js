@@ -39,6 +39,7 @@ const ASSETS = [
   'core/util.js',
   'core/version.js',
   'core/zip.js',
+  'samples/inkready-sample.epub',
   'vendor/fflate.mjs',
   'vendor/mammoth.browser.min.js',
   'vendor/marked.mjs',

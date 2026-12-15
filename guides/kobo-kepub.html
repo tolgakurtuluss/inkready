@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Make KEPUB files for Kobo: faster page turns and reading stats · InkReady</title>
+  <meta name="description" content="Kobo reads plain EPUB, but its own KEPUB format turns pages faster and shows time left in a chapter. Make KEPUB in your browser." />
+  <link rel="canonical" href="https://tolgakurtuluss.github.io/inkready/guides/kobo-kepub.html" />
+  <link rel="alternate" hreflang="tr" href="https://tolgakurtuluss.github.io/inkready/tr/rehber/kobo-kepub.html" />
+  <link rel="alternate" hreflang="en" href="https://tolgakurtuluss.github.io/inkready/guides/kobo-kepub.html" />
+  <link rel="alternate" hreflang="x-default" href="https://tolgakurtuluss.github.io/inkready/guides/kobo-kepub.html" />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="InkReady" />
+  <meta property="og:title" content="Make KEPUB files for Kobo: faster page turns and reading stats · InkReady" />
+  <meta property="og:description" content="Kobo reads plain EPUB, but its own KEPUB format turns pages faster and shows time left in a chapter. Make KEPUB in your browser." />
+  <meta property="og:url" content="https://tolgakurtuluss.github.io/inkready/guides/kobo-kepub.html" />
+  <meta property="og:image" content="https://tolgakurtuluss.github.io/inkready/assets/og.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:locale" content="en_US" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="theme-color" content="#16202c" />
+  <meta name="color-scheme" content="light dark" />
+  <link rel="icon" href="../web/icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="../web/icon-192.png" />
+  <link rel="stylesheet" href="../assets/site.css" />
+  <script>
+    // E-reader browsers get the simple page; old links with a query string go straight to the app.
+    (function () {
+      var ua = navigator.userAgent || '';
+      if (/Kobo|PocketBook|Ink ?Pad|Kindle|tolino|Nook|Cybook|Bookeen/i.test(ua)) { location.replace('../web/reader.html'); return; }
+      if (false) location.replace('../web/' + location.search + location.hash);
+    })();
+  </script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"HowTo","name":"Make KEPUB files for Kobo: faster page turns and reading stats","description":"Kobo reads plain EPUB, but its own KEPUB format turns pages faster and shows time left in a chapter. Make KEPUB in your browser.","inLanguage":"en","url":"https://tolgakurtuluss.github.io/inkready/guides/kobo-kepub.html","tool":{"@type":"HowToTool","name":"InkReady"}}</script>
+</head>
+<body>
+  <header class="top">
+    <div class="wrap top-in">
+      <a class="brand" href="../"><img src="../web/icon.svg" alt="" width="30" height="30" /> InkReady</a>
+      <nav>
+        <a href="../#guides">Guides</a>
+        <a href="https://github.com/tolgakurtuluss/inkready">GitHub</a>
+        <a href="../tr/rehber/kobo-kepub.html" hreflang="tr" lang="tr">Türkçe</a>
+        <a class="btn small" href="../web/">Open the app</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap article">
+    <p class="crumbs"><a href="../">InkReady</a> › <a href="../#guides">Guides</a></p>
+    <article>
+      <h1>Make KEPUB files for Kobo: faster page turns and reading stats</h1>
+      <p class="lede">Every Kobo opens EPUB, but books bought in the Kobo store use a different engine called KEPUB. Your own books can use it too, and the difference is easy to feel.</p>
+<h2>What KEPUB gives you</h2>
+<ul>
+<li>Faster page turns on long chapters.</li>
+<li>Time left in the chapter and in the book, and reading statistics.</li>
+<li>Footnotes that open in a pop-up.</li>
+</ul>
+<p>Plain EPUB on a Kobo uses an older engine that has better hyphenation, so a few readers prefer it for some books. InkReady lets you choose.</p>
+<h2>How to make KEPUB</h2>
+<ol>
+<li>Open <a href="../web/">InkReady</a> and pick your Kobo model (Clara, Libra, Sage, Elipsa and the colour models are all listed).</li>
+<li>Drop EPUB, Word, TXT or other files. <strong>Kobo KEPUB</strong> is the first option.</li>
+<li>Convert, then copy the <code>.kepub.epub</code> files to the Kobo over USB.</li>
+</ol>
+<p>Keep the double extension <code>.kepub.epub</code>: that is how the Kobo knows to use the KEPUB engine.</p>
+<h2>Without a cable</h2>
+<ul>
+<li><strong>Dropbox</strong>: Forma, Sage, Elipsa, Elipsa 2E and Libra Colour sync the Apps/Rakuten Kobo folder (the Clara needs Kobo Plus).</li>
+<li><strong>Wi-Fi inbox</strong>: run <code>npx github:tolgakurtuluss/inkready ui --lan</code> on your phone or computer, open the address in the Kobo's browser and tap the book to download it.</li>
+</ul>
+<p>Comics work differently: InkReady turns them into CBZ files sized to your Kobo's screen, with right-to-left page order for manga.</p>
+    </article>
+    <aside class="more">
+      <h2>Guides</h2>
+      <ul>
+          <li><a href="../guides/kindle-not-showing-epub.html">Kindle doesn't show EPUB files</a></li>
+          <li><a href="../guides/epub-to-azw3.html">EPUB to AZW3 without uploading</a></li>
+          <li><a href="../guides/pdf-on-e-reader.html">PDFs that fit your e-reader</a></li>
+      </ul>
+    </aside>
+  </main>
+
+  <section class="cta">
+    <div class="wrap">
+      <h2>Try it with your own book</h2>
+      <p>Pick your e-reader, drop a file, copy the result. Nothing is uploaded.</p>
+      <p class="buttons"><a class="btn" href="../web/">Open InkReady</a> <a class="btn ghost" href="../web/?sample=1">Try a sample book</a></p>
+    </div>
+  </section>
+  <footer class="foot">
+    <div class="wrap">
+      <p>Free and open source (MIT). Version 0.4.0. <a href="https://github.com/tolgakurtuluss/inkready">GitHub</a> · <a href="https://github.com/tolgakurtuluss/inkready/issues/new/choose">Report a problem</a> · <a href="../web/reader.html">E-reader page</a></p>
+    </div>
+  </footer>
+</body>
+</html>

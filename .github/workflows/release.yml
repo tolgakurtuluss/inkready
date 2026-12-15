@@ -24,6 +24,7 @@ jobs:
       - run: npm test
       - run: npm run test:pdf
       - run: npm run test:ui
+      - run: npm run test:site
 
   web:
     needs: test
