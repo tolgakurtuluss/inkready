@@ -153,7 +153,7 @@ const EN = {
   'send.nook.usb': 'Copy into the My Files/Books folder over USB.',
   'send.other.usb': 'Copy the file to the device over USB.',
   'send.other.wifi': 'If your reader has a browser, open the Wi-Fi inbox address on it and tap a book.',
-  'send.cliHint': 'Wi-Fi inbox: on Termux or a computer run {cmd}, convert here, tap "Send to Wi-Fi inbox", then open the printed address (or QR) on your e-reader.',
+  'send.cliHint': 'Wi-Fi inbox: on any device with Node.js run {cmd}, convert here, tap "Send to Wi-Fi inbox", then open the printed address (or QR) on your e-reader.',
 
   // help
   'help.title': 'What does each option do?',
@@ -305,7 +305,7 @@ const TR = {
   'send.nook.usb': 'USB ile My Files/Books klasörüne kopyala.',
   'send.other.usb': 'Dosyayı USB ile cihaza kopyala.',
   'send.other.wifi': 'Okuyucunda tarayıcı varsa Wi-Fi kutusu adresini orada açıp kitaba dokun.',
-  'send.cliHint': 'Wi-Fi kutusu: Termux\'ta ya da bilgisayarda {cmd} çalıştır, burada dönüştür, "Wi-Fi kutusuna gönder"e dokun, sonra yazılan adresi (ya da QR\'ı) e-okuyucunda aç.',
+  'send.cliHint': 'Wi-Fi kutusu: Node.js olan bir cihazda (bilgisayar ya da telefon terminali) {cmd} çalıştır, burada dönüştür, "Wi-Fi kutusuna gönder"e dokun, sonra yazılan adresi (ya da QR\'ı) e-okuyucunda aç.',
   'help.title': 'Hangi seçenek ne yapar?',
   'help.repair': 'EPUB onar: Send to Kindle\'ın ve bazı okuyucuların kitabı reddetmesine yol açan sorunları düzeltir (eksik dil, kodlama, bozuk link ve resimler).',
   'help.kepub': 'KEPUB: Kobo\'nun kendi EPUB çeşidi. Daha hızlı sayfa çevirme, bölüm başına kalan süre, okuma istatistikleri ve daha iyi dipnotlar.',

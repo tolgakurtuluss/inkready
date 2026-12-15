@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // InkReady command line: converts text-based books directly, opens the web UI
-// locally (Termux too), runs a Wi-Fi inbox for e-reader browsers and emails books.
+// locally, runs a Wi-Fi inbox for e-reader browsers and emails books.
 import { readFileSync, writeFileSync, mkdirSync, existsSync, statSync, readdirSync, createReadStream, copyFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { join, basename, extname, resolve, normalize, sep, dirname } from 'node:path';

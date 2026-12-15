@@ -36,10 +36,18 @@ The web app shows the methods for the device you picked. In short:
 
 On phones the **Share** button hands the converted file straight to the Kindle, Kobo, reMarkable or Boox app, mail or Dropbox (where the browser can share that file type). Installed on Android, InkReady also shows up in the share sheet, so you can send a book to it from your downloads or a chat app.
 
-## Command line and Termux
+## Command line (npm)
+
+The same converters run anywhere Node.js 20 or newer runs: Windows, macOS, Linux, or an Android terminal app.
 
 ```sh
 npm install -g github:tolgakurtuluss/inkready
+```
+
+Or run it once without installing:
+
+```sh
+npx github:tolgakurtuluss/inkready book.epub --device kobo
 ```
 
 ```sh
@@ -71,7 +79,7 @@ npm run ui        # local web app at http://127.0.0.1:8787
 
 Structure: `web/core` holds the converters (shared by the web app and the CLI), `web/core/browser` the canvas-based PDF and comic code, `bin/cli.js` the command line, `docs/RESEARCH.md` the research notes and roadmap.
 
-Pushing to `main` runs the tests and deploys `web/` to GitHub Pages (repository Settings → Pages → Source: GitHub Actions).
+Pushing to `main` runs the tests and deploys `web/` to GitHub Pages when Settings → Pages → Source is **GitHub Actions** (the app is then at `/inkready/`). If Pages is set to deploy from the `main` branch instead, the root `index.html` forwards to the app at `/inkready/web/`.
 
 ## License
 
@@ -86,5 +94,5 @@ MIT
 - Web: **https://tolgakurtuluss.github.io/inkready/**. Dosyalar cihazından çıkmaz.
 - Cihazını seç, dosyaları bırak: Kobo için KEPUB, Kindle için onarılmış EPUB, çizgi roman için Kobo/PocketBook/Boox'ta CBZ, diğerlerinde ekran boyutunda PDF yapar.
 - Telefonda **Paylaş** düğmesi dosyayı doğrudan Kindle, Kobo, reMarkable ya da Boox uygulamasına verir. Android'de uygulama olarak kurunca paylaş menüsünde de çıkar.
-- Termux: `npm install -g github:tolgakurtuluss/inkready`, sonra `inkready ui --lan`. Yazılan adresi (ya da QR'ı) Kobo/PocketBook/Boox tarayıcısında açıp kitaba dokunman yeterli.
+- Komut satırı: Node.js 20+ olan her yerde (Windows, macOS, Linux, Android terminali) `npm install -g github:tolgakurtuluss/inkready`. `inkready kitap.epub --device kobo` ile dönüştür, `inkready ui --lan` ile Wi-Fi kutusunu aç; yazılan adresi (ya da QR'ı) Kobo/PocketBook/Boox tarayıcısında açıp kitaba dokunman yeterli.
 - E-posta ile gönderme: `inkready config` ile ayar dosyasını oluştur, parolayı `INKREADY_SMTP_PASS` değişkenine koy, `inkready send --to kindle kitap.epub`.

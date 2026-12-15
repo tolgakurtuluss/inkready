@@ -1,7 +1,7 @@
 {
   "name": "inkready",
   "version": "0.2.0",
-  "description": "Make any book ready for your e-reader: EPUB repair, Kobo KEPUB, PDF crop/reflow, comics to CBZ/PDF, Wi-Fi inbox and email sending. Runs in the browser and in Termux.",
+  "description": "Make any book ready for your e-reader: EPUB repair, Kobo KEPUB, PDF crop/reflow, comics to CBZ/PDF, Wi-Fi inbox and email sending. Runs in the browser and on the command line via npm.",
   "scripts": {
     "test": "node test/run.mjs",
     "vendor": "node scripts/vendor.mjs",
@@ -22,8 +22,7 @@
     "e-reader",
     "pdf",
     "comic",
-    "cbz",
-    "termux"
+    "cbz"
   ],
   "license": "MIT",
   "dependencies": {
