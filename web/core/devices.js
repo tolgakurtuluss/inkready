@@ -5,8 +5,9 @@
 
 export const BRANDS = {
   kindle: {
-    name: 'Amazon Kindle', ebook: 'epub', comic: 'pdf',
-    reads: ['epub', 'pdf', 'txt', 'rtf', 'html', 'mobi', 'kfx', 'image'],
+    // Kindles open AZW3/MOBI/PDF/TXT copied over USB; EPUB only arrives through Send to Kindle.
+    name: 'Amazon Kindle', ebook: 'azw3', comic: 'pdf',
+    reads: ['azw3', 'pdf', 'txt', 'mobi', 'kfx', 'image'],
     send: [
       ['web', 'send.kindle.web', 'https://www.amazon.com/sendtokindle'],
       ['email', 'send.kindle.email'],

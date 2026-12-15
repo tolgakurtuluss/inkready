@@ -22,7 +22,7 @@ const fail = (m) => { console.log('✗', m); process.exitCode = 1; };
 
 if ($('h1').textContent !== 'InkReady') fail('title');
 if (!/Your e-reader/.test($('label span').textContent)) fail('English should be the default: ' + $('label span').textContent);
-if (!/Books become KEPUB|Books become EPUB/.test($('#deviceInfo').textContent)) fail('device summary: ' + $('#deviceInfo').textContent);
+if (!/Books become (KEPUB|EPUB|AZW3)/.test($('#deviceInfo').textContent)) fail('device summary: ' + $('#deviceInfo').textContent);
 if (!/Version 0\./.test($('#version').textContent)) fail('version in footer');
 // Switch to Turkish for the rest of the run.
 $('#uiLang').value = 'tr';
@@ -58,6 +58,24 @@ if (!document.querySelector('.item.done .badge')) fail('badge / done state');
 // E-ink toggle.
 $('#einkBtn').click();
 if (!document.documentElement.classList.contains('eink') || localStorage.getItem('eink') !== '1') fail('e-ink toggle');
+
+// A Kindle Colorsoft gets AZW3 for an EPUB (Kindles ignore EPUB copied over USB).
+document.querySelectorAll('.item button').forEach((b) => { if (/Kaldır|Remove/.test(b.textContent)) b.click(); });
+sel.value = 'kcs';
+sel.dispatchEvent(new window.Event('change'));
+if (!/AZW3/.test($('#deviceInfo').textContent)) fail('device summary not updated for Kindle: ' + $('#deviceInfo').textContent);
+Object.defineProperty(input, 'files', { value: [fx('bozuk.epub')], configurable: true });
+input.dispatchEvent(new window.Event('change'));
+await new Promise((r) => setTimeout(r, 300));
+const kRow = [...document.querySelectorAll('.item')].pop();
+const kOpts = [...kRow.querySelectorAll('select option')].map((o) => o.textContent);
+console.log('kindle epub modes:', kOpts.join(' | '));
+if (!/AZW3/.test(kRow.querySelector('select').selectedOptions[0].textContent) || !kOpts.some((o) => /Send to Kindle/.test(o))) fail('kindle modes');
+if (!/USB/.test(kRow.textContent)) fail('kindle EPUB note');
+$('#convertAll').click();
+await new Promise((r) => setTimeout(r, 1500));
+const kDone = [...document.querySelectorAll('.item')].pop();
+if (!/\.azw3$/.test(kDone.querySelector('a.download')?.download || '')) fail('azw3 output: ' + kDone.textContent);
 
 // Switch UI language.
 $('#uiLang').value = 'en';

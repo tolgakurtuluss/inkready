@@ -52,7 +52,7 @@ Options:
     inboxReady: 'Wi-Fi inbox: open this on your e-reader (same Wi-Fi):',
     inboxDir: 'Serving books from {dir}',
     inboxNoIp: 'No Wi-Fi address found. Is this device on Wi-Fi?',
-    inboxKindle: "Kindle's browser only downloads MOBI/AZW/TXT; for Kindle use email or Send to Kindle.",
+    inboxKindle: "Kindle: convert to AZW3 first. The Kindle browser only downloads .azw/.mobi/.txt, so the inbox offers AZW3 books to it as .azw.",
     inboxGot: 'Received {name}',
     added: 'Added {name}',
     devices: 'E-reader profiles (use the id with --device):',
@@ -67,7 +67,8 @@ Options:
     sendDry: '(dry run, nothing sent)',
     sendOk: 'Sent.',
     sendTooBig: '{name} is {mb} MB, over the {limit} MB email limit; copy it over USB instead.',
-    sendKindle: 'Kindle: your sending address must be on the approved list in your Amazon account.',
+    sendKindle: 'Kindle: your sending address must be on the approved list in your Amazon account. Mailed books show under Library → Documents.',
+    sendNoAzw3: '{name}: Send to Kindle does not take AZW3/MOBI; copy it over USB, or convert again with --to kindle to get an EPUB.',
     badDevice: 'Unknown device "{q}". See: {bin} devices',
     device: 'Device: {name}',
   },
@@ -105,7 +106,7 @@ Seçenekler:
     inboxReady: 'Wi-Fi kutusu: bunu e-okuyucunda aç (aynı Wi-Fi):',
     inboxDir: 'Kitaplar şu klasörden sunuluyor: {dir}',
     inboxNoIp: 'Wi-Fi adresi bulunamadı. Bu cihaz Wi-Fi\'a bağlı mı?',
-    inboxKindle: "Kindle'ın tarayıcısı yalnızca MOBI/AZW/TXT indirir; Kindle için e-posta ya da Send to Kindle kullan.",
+    inboxKindle: "Kindle: önce AZW3'e çevir. Kindle tarayıcısı yalnızca .azw/.mobi/.txt indirdiği için kutu AZW3 kitapları ona .azw adıyla verir.",
     inboxGot: 'Geldi: {name}',
     added: 'Eklendi: {name}',
     devices: 'E-okuyucu profilleri (--device ile kimliği kullan):',
@@ -120,7 +121,8 @@ Seçenekler:
     sendDry: '(deneme, hiçbir şey gönderilmedi)',
     sendOk: 'Gönderildi.',
     sendTooBig: '{name} {mb} MB, {limit} MB e-posta sınırının üstünde; USB ile kopyala.',
-    sendKindle: 'Kindle: gönderen adresin Amazon hesabındaki onaylı listede olmalı.',
+    sendKindle: 'Kindle: gönderen adresin Amazon hesabındaki onaylı listede olmalı. Gönderilen kitaplar Kitaplık → Belgeler altında görünür.',
+    sendNoAzw3: "{name}: Send to Kindle AZW3/MOBI kabul etmiyor; USB ile kopyala ya da EPUB almak için --to kindle ile yeniden dönüştür.",
     badDevice: 'Bilinmeyen cihaz "{q}". Bak: {bin} devices',
     device: 'Cihaz: {name}',
   },
@@ -154,7 +156,7 @@ const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json', '.json': 'application/json',
   '.epub': 'application/epub+zip', '.pdf': 'application/pdf', '.cbz': 'application/vnd.comicbook+zip', '.cbr': 'application/vnd.comicbook-rar',
-  '.mobi': 'application/x-mobipocket-ebook', '.azw3': 'application/vnd.amazon.ebook', '.txt': 'text/plain; charset=utf-8',
+  '.mobi': 'application/x-mobipocket-ebook', '.azw3': 'application/x-mobi8-ebook', '.azw': 'application/vnd.amazon.ebook', '.txt': 'text/plain; charset=utf-8',
   '.fb2': 'application/x-fictionbook+xml', '.djvu': 'image/vnd.djvu', '.rtf': 'application/rtf', '.png': 'image/png',
 };
 const BOOK_EXT = new Set(['.epub', '.pdf', '.cbz', '.cbr', '.mobi', '.azw3', '.azw', '.txt', '.fb2', '.djvu', '.rtf', '.prc']);
@@ -204,22 +206,28 @@ function startInbox(dir, port) {
     if (req.method !== 'GET' || !(path === prefix.slice(0, -1) || path.startsWith(prefix))) { res.writeHead(404); res.end(); return; }
     const rest = path.slice(prefix.length);
     if (rest === '' || path === prefix.slice(0, -1)) {
-      const list = books();
+      // The Kindle browser only downloads .azw/.prc/.mobi/.txt, so an AZW3 is offered under a .azw name
+      // (Kindles read the KF8 content inside whatever the extension) and other formats are left out.
+      const kindle = /Kindle/i.test(req.headers['user-agent'] || '');
+      const list = books().filter(({ f }) => !kindle || /\.(azw3|azw|prc|mobi|txt)$/i.test(f))
+        .map((b) => ({ ...b, href: kindle && /\.azw3$/i.test(b.f) ? `${prefix}k/${encodeURIComponent(b.f.replace(/\.azw3$/i, '.azw'))}` : `${prefix}f/${encodeURIComponent(b.f)}` }));
       const html = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>InkReady</title>
 <style>body{font:20px/1.5 sans-serif;margin:16px;color:#000;background:#fff}a{display:block;padding:14px 8px;border-bottom:2px solid #000;color:#000;text-decoration:none}small{color:#333;font-size:15px}</style></head>
 <body><h1>${getLang() === 'tr' ? 'InkReady kutusu' : 'InkReady inbox'}</h1><p>${getLang() === 'tr' ? 'İndirmek için kitaba dokun.' : 'Tap a book to download it.'}</p>
-${list.length ? list.map(({ f, st }) => `<a href="${prefix}f/${encodeURIComponent(f)}">${esc(f)}<br><small>${st.size > 1048576 ? (st.size / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(st.size / 1024)) + " KB"}</small></a>`).join('') : `<p>${getLang() === 'tr' ? 'Henüz kitap yok.' : 'No books yet.'}</p>`}
+${list.length ? list.map(({ f, st, href }) => `<a href="${href}">${esc(f)}<br><small>${st.size > 1048576 ? (st.size / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(st.size / 1024)) + " KB"}</small></a>`).join('') : `<p>${getLang() === 'tr' ? 'Henüz kitap yok.' : 'No books yet.'}</p>`}
 <p><a href="${prefix}">↻</a></p></body></html>`;
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
       res.end(html);
       return;
     }
-    if (rest.startsWith('f/')) {
-      const name = rest.slice(2);
+    if (rest.startsWith('f/') || rest.startsWith('k/')) {
+      const asAzw = rest.startsWith('k/');
+      const name = asAzw ? rest.slice(2).replace(/\.azw$/i, '.azw3') : rest.slice(2);
       const file = join(dir, name);
       if (name !== basename(name) || !existsSync(file) || !statSync(file).isFile()) { res.writeHead(404); res.end(); return; }
       const ext = name.toLowerCase().endsWith('.kepub.epub') ? '.epub' : extname(name).toLowerCase();
-      res.writeHead(200, { 'Content-Type': MIME[ext] || 'application/octet-stream', 'Content-Length': statSync(file).size, 'Content-Disposition': contentDisposition(name) });
+      const sent = asAzw ? name.replace(/\.azw3$/i, '.azw') : name;
+      res.writeHead(200, { 'Content-Type': MIME[asAzw ? '.azw' : ext] || 'application/octet-stream', 'Content-Length': statSync(file).size, 'Content-Disposition': contentDisposition(sent) });
       createReadStream(file).pipe(res);
       return;
     }
@@ -312,7 +320,9 @@ async function convertFiles(o) {
     const bytes = new Uint8Array(readFileSync(f));
     const type = detectType(name, bytes);
     try {
-      const mode = modesFor(type, device)[0]?.id;
+      const modes = modesFor(type, device).map((x) => x.id);
+      // Send to Kindle takes EPUB, not AZW3, so mail to a Kindle gets the EPUB mode.
+      const mode = o.emailKindle ? (modes.find((x) => !x.includes('azw3')) || modes[0]) : modes[0];
       const r = mode && !/^(pdf|comic)-/.test(mode)
         ? await convertText(type, bytes, name, { lang: o.lang || (getLang() === 'tr' ? 'tr' : 'en'), device, title: o.files.length === 1 ? o.title : undefined, author: o.author }, mode)
         : null;
@@ -367,7 +377,12 @@ async function sendFiles(o, files) {
   if (!to) { console.error(say('sendBadTo', { to: o.to })); process.exit(1); }
   const kind = /@(free\.)?kindle\.com$/i.test(to) ? 'kindle' : key;
   const limit = LIMITS[kind] || { mb: cfg.maxMB || 25, files: 20 };
-  const list = files.filter((f) => existsSync(f)).map((f) => ({ f, size: statSync(f).size }));
+  let list = files.filter((f) => existsSync(f)).map((f) => ({ f, size: statSync(f).size }));
+  if (kind === 'kindle') {
+    const kf8 = (x) => /\.(azw3|azw|mobi|prc)$/i.test(x.f);
+    for (const x of list.filter(kf8)) console.log(`✗ ${say('sendNoAzw3', { name: basename(x.f) })}`);
+    list = list.filter((x) => !kf8(x));
+  }
 
   // Pack files into emails under the size/count limits.
   const batches = [];
@@ -421,6 +436,7 @@ else if (['devices', 'cihazlar'].includes(cmd)) {
   }
 } else if (['config', 'ayar'].includes(cmd)) showConfig();
 else {
+  if (o.to) o.emailKindle = /kindle/i.test(o.to);
   const made = await convertFiles(o);
   if (o.to && made.length) await sendFiles(o, made);
 }

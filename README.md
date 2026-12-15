@@ -24,7 +24,7 @@ Pick your device and drop files. InkReady chooses the best output for that devic
 
 | You add | You get |
 |---|---|
-| EPUB | Repaired EPUB (fixes the usual Send to Kindle / reader rejections). On Kobo: **KEPUB** (`.kepub.epub`) |
+| EPUB | Repaired EPUB (fixes the usual Send to Kindle / reader rejections). On Kobo: **KEPUB** (`.kepub.epub`). On Kindle: **AZW3**, the format a Kindle opens when copied over USB (repaired EPUB stays available for Send to Kindle) |
 | TXT, Markdown, HTML, Word (DOCX), LibreOffice (ODT), FB2 | EPUB with chapters and a table of contents (KEPUB on Kobo). Turkish/Windows encodings are fixed |
 | PDF with text | Margins cropped (text stays sharp), two-column papers split, or reflowable EPUB/KEPUB (experimental) |
 | Scanned PDF | Re-paginated to your screen size, two-page scans split, contrast tuned for e-ink |
@@ -39,7 +39,7 @@ The web app shows the methods for the device you picked. In short:
 
 | Device | Fastest way |
 |---|---|
-| Kindle | Send to Kindle on the web (200 MB) or email (25 files, 50 MB per email), Kindle app share, USB |
+| Kindle | **AZW3 over USB** into `documents` (2024 and newer Kindles connect as MTP: on a Mac use OpenMTP or Android File Transfer), or the Wi-Fi inbox. EPUB only through Send to Kindle on the web (200 MB) or email (25 files, 50 MB per email); sent books show under Library → Documents |
 | Kobo | Dropbox sync (Forma, Sage, Elipsa, Libra Colour; Clara needs Kobo Plus), **InkReady Wi-Fi inbox** in the Kobo browser, USB |
 | PocketBook | Send-to-PocketBook email (`name@pbsync.com`), PocketBook Cloud, Wi-Fi inbox, USB |
 | tolino | tolino webreader upload → cloud sync (EPUB, PDF), USB |
@@ -47,6 +47,13 @@ The web app shows the methods for the device you picked. In short:
 | reMarkable | my.remarkable.com upload (PDF/EPUB, 100 MB), app share, USB web interface |
 
 On phones the **Share** button hands the converted file straight to the Kindle, Kobo, reMarkable or Boox app, mail or Dropbox (where the browser can share that file type). Installed on Android, InkReady also shows up in the share sheet, so you can send a book to it from your downloads or a chat app.
+
+### Kindle doesn't show my book?
+
+- **EPUB copied over USB never appears on a Kindle** (Colorsoft, Paperwhite and the rest). Pick **Kindle AZW3** in InkReady and copy the `.azw3` into the `documents` folder, then eject the Kindle.
+- **2024 and newer Kindles connect as MTP devices.** Windows and Linux see them as usual; on a Mac use OpenMTP or Android File Transfer.
+- **Send to Kindle takes EPUB, not AZW3.** Books sent that way show under Library → Documents (check the filter), and the sending address must be on your approved list.
+- **Kindle Colorsoft** shows PDFs copied over USB in black and white, a known limit of the device.
 
 ## Command line (npm)
 
@@ -72,7 +79,7 @@ inkready devices                                  # list device ids
 inkready config                                   # where the email settings live
 ```
 
-**Wi-Fi inbox:** `inkready ui --lan` prints an address and a QR code such as `http://192.168.1.20:8788/a1b2c3/`. Convert in the web app, tap **Send to Wi-Fi inbox**, then open that address in your e-reader's browser and tap the book. It works with Kobo, PocketBook, Boox and other readers with a browser. Kindle's browser only downloads MOBI/AZW/TXT, so use email or Send to Kindle there. The inbox is only reachable from your own network, behind a random path, and only while the command runs.
+**Wi-Fi inbox:** `inkready ui --lan` prints an address and a QR code such as `http://192.168.1.20:8788/a1b2c3/`. Convert in the web app, tap **Send to Wi-Fi inbox**, then open that address in your e-reader's browser and tap the book. It works with Kobo, PocketBook, Boox and other readers with a browser. Kindle's browser only downloads .azw/.mobi/.txt, so the inbox shows a Kindle only its AZW3 books and offers them as `.azw`. The inbox is only reachable from your own network, behind a random path, and only while the command runs.
 
 **Email:** `inkready config` prints a settings template for `~/.config/inkready/config.json` (SMTP server, from address, saved targets like `kindle` and `pocketbook`). The password comes from the `INKREADY_SMTP_PASS` environment variable. Large batches are split to stay under each service's limits. `--dry-run` shows what would be sent. Add `--send kindle` to a convert command to convert and send in one go. For Send to Kindle, your sending address must be on the approved list in your Amazon account.
 
@@ -108,7 +115,7 @@ MIT
 - Web: **https://tolgakurtuluss.github.io/inkready/**. Dosyalar cihazından çıkmaz. Chrome/Edge'de "Uygulamayı kur" ile bilgisayara, Safari'de Paylaş → Ana Ekrana Ekle ile iPhone'a kurulur ve çevrimdışı çalışır.
 - Android: [Releases](https://github.com/tolgakurtuluss/inkready/releases) sayfasından `.apk` dosyasını indirip aç.
 - E-okuyucu tarayıcısı (Kobo, PocketBook InkPad, Kindle, tolino) siteyi açınca otomatik olarak sade e-okuyucu sayfasına gider.
-- Cihazını seç, dosyaları bırak: Kobo için KEPUB, Kindle için onarılmış EPUB, çizgi roman için Kobo/PocketBook/Boox'ta CBZ, diğerlerinde ekran boyutunda PDF yapar.
+- Cihazını seç, dosyaları bırak: Kobo için KEPUB, Kindle için AZW3 (Kindle USB ile kopyalanan EPUB'ı göstermez; EPUB yalnızca Send to Kindle ile gider), çizgi roman için Kobo/PocketBook/Boox'ta CBZ, diğerlerinde ekran boyutunda PDF yapar.
 - Telefonda **Paylaş** düğmesi dosyayı doğrudan Kindle, Kobo, reMarkable ya da Boox uygulamasına verir. Android'de uygulama olarak kurunca paylaş menüsünde de çıkar.
 - Komut satırı: Node.js 20+ olan her yerde (Windows, macOS, Linux, Android terminali) `npm install -g github:tolgakurtuluss/inkready`. `inkready kitap.epub --device kobo` ile dönüştür, `inkready ui --lan` ile Wi-Fi kutusunu aç; yazılan adresi (ya da QR'ı) Kobo/PocketBook/Boox tarayıcısında açıp kitaba dokunman yeterli.
 - E-posta ile gönderme: `inkready config` ile ayar dosyasını oluştur, parolayı `INKREADY_SMTP_PASS` değişkenine koy, `inkready send --to kindle kitap.epub`.

@@ -1,7 +1,7 @@
 // InkReady service worker: precached app shell (works offline from the first visit),
 // update hand-off to the page, and the Android share-sheet target.
 // VERSION follows package.json (checked by the tests); BUILD is filled in by the deploy workflow.
-const VERSION = '0.3.0';
+const VERSION = '0.4.0';
 const BUILD = '__BUILD__';
 const CACHE = `inkready-${VERSION}-${BUILD}`;
 const SHARED = 'inkready-shared';
@@ -23,6 +23,7 @@ const ASSETS = [
   'icon-maskable-512.png',
   'core/browser/canvas.js',
   'core/browser/comic.js',
+  'core/azw3.js',
   'core/browser/pdf.js',
   'core/convert.js',
   'core/devices.js',

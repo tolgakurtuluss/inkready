@@ -6,7 +6,7 @@ Notes behind InkReady's device profiles and sending options, collected in Decemb
 
 | Family | Best reflowable | Comics | Also opens natively | Notes |
 |---|---|---|---|---|
-| Kindle | EPUB via Send to Kindle (converted by Amazon) | PDF | PDF, TXT, RTF, HTML, images; MOBI/AZW3/KFX over USB | Send to Kindle no longer takes MOBI. Common EPUB rejections: missing language, missing XML encoding declaration, links to `<body>` ids, `<img>` without `src` |
+| Kindle | AZW3 over USB; EPUB only via Send to Kindle (converted by Amazon) | PDF | Over USB: AZW3, AZW, MOBI, PRC, PDF, TXT, KFX. EPUB copied over USB is never shown. Send to Kindle: EPUB, PDF, TXT, RTF, HTML, images, not AZW3/MOBI | Send to Kindle no longer takes MOBI. Common EPUB rejections: missing language, missing XML encoding declaration, links to `<body>` ids, `<img>` without `src` |
 | Kobo | KEPUB (`.kepub.epub`) | CBZ | EPUB 2/3, PDF, MOBI, TXT, HTML, RTF, CBZ, CBR, JPEG/PNG/GIF/BMP/TIFF | KEPUB brings faster page turns, time left per chapter, reading stats and footnote pop-ups. Plain EPUB uses a different engine with better hyphenation |
 | PocketBook | EPUB | CBZ | FB2, MOBI, DjVu, DOCX, RTF, TXT, HTML, CBR, PDF | |
 | tolino | EPUB | PDF | PDF, TXT, MOBI, CBZ, CBR over USB; cloud takes EPUB and PDF | |
@@ -26,7 +26,7 @@ Notes behind InkReady's device profiles and sending options, collected in Decemb
 | BOOXDrop / send2boox | Boox | BOOXDrop needs the same Wi-Fi; send2boox at push.boox.com (US) or eur.boox.com (EU) |
 | my.remarkable.com, apps | reMarkable | PDF/EPUB, 100 MB |
 | Web Share API (Share button) | Any device with an app on the phone | Chrome 128+, Edge 93+, Safari 14+; Firefox only behind a flag. Chrome only shares some file types (PDF, text, images); EPUB and CBZ may not be shareable, so the button only shows when the browser says it can share that file |
-| e-reader browser download (InkReady Wi-Fi inbox) | Kobo, PocketBook, Boox, others with a browser | Kindle's browser only downloads MOBI/AZW/PRC/TXT |
+| e-reader browser download (InkReady Wi-Fi inbox) | Kobo, PocketBook, Boox, Kindle, others with a browser | Kindle's browser only downloads .azw/.mobi/.prc/.txt (since firmware 5.16.4); the inbox offers AZW3 to it as .azw |
 
 ### Why there is no "one tap straight to the device" from the website
 
@@ -44,7 +44,7 @@ Every vendor's own push service needs the user's account: Amazon, Kobo/Dropbox, 
 - **Calibre-style covers**: generate a cover image for books that have none.
 - **Smart punctuation and hyphenation hints** for KEPUB (kepubify has both).
 - **Fixed-layout EPUB for comics** on Kindle, as KCC does, for page-turn speed.
-- **KFX/MOBI output** is not possible without Amazon's tools; leave to Send to Kindle.
+- **AZW3 (KF8) output** is built in (`web/core/azw3.js`), written from the public format descriptions and checked with calibre. **KFX** output is not possible without Amazon's tools; leave it to Send to Kindle.
 - **More input formats**: CBR (needs a RAR decoder in WebAssembly), DjVu to PDF, old .doc.
 
 ## Sources
@@ -55,5 +55,10 @@ Every vendor's own push service needs the user's account: Amazon, Kobo/Dropbox, 
 - kepubify (KEPUB conversion): https://github.com/pgaskin/kepubify
 - send2ereader (browser-based sending to Kobo/Kindle): https://github.com/daniel-j/send2ereader
 - Kindle Comic Converter (device profiles, CBZ/PDF output): https://github.com/ciromattia/kcc
+- Kindle formats over USB (EPUB not read when sideloaded): https://flaviocopes.com/apps/tutorials/kindle-usb-file-formats/
+- Kindle Colorsoft shows no colour on sideloaded PDFs: https://blog.the-ebook-reader.com/2024/11/11/
+- 2024 Kindles still sideload over USB, as MTP devices: https://www.androidauthority.com/2024-kindle-sideloading-3494778/
+- Kindle browser download limits (.azw/.prc/.mobi/.txt only): https://www.mobileread.com/forums/showthread.php?p=4374008
+- KF8 container (PalmDB, MOBI/EXTH headers, FDST, skeleton/fragment indexes): https://wiki.mobileread.com/wiki/MOBI and https://wiki.mobileread.com/wiki/KF8
 - Web Share API: https://web.dev/articles/web-share
 - PocketBook model list and resolutions: https://www.wikiwand.com/en/articles/PocketBook

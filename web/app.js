@@ -1,6 +1,6 @@
 import { DEVICES, BRANDS, DEFAULT_DEVICE, getDevice, brandOf } from './core/devices.js';
 import { detectType, baseName, safeFileName } from './core/util.js';
-import { convertText, modesFor, noteFor, toKepubResult } from './core/convert.js';
+import { convertText, modesFor, noteFor, toKepubResult, toAzw3Result } from './core/convert.js';
 import { zipFiles } from './core/zip.js';
 import { t, setLang, getLang, UI_LANGS } from './core/i18n.js';
 import { VERSION } from './core/version.js';
@@ -101,7 +101,7 @@ const settings = () => ({
 });
 
 // ---------- device summary ----------
-const FMT = { epub: 'EPUB', kepub: 'KEPUB', pdf: 'PDF', cbz: 'CBZ' };
+const FMT = { epub: 'EPUB', kepub: 'KEPUB', azw3: 'AZW3', pdf: 'PDF', cbz: 'CBZ' };
 function renderDeviceInfo() {
   const d = device();
   const b = brandOf(d);
@@ -226,6 +226,32 @@ async function analyze(item) {
 }
 
 // ---------- converting ----------
+// Canvas helpers for AZW3: WebP/AVIF images become JPEG, and the cover gets a small thumbnail.
+function azw3Hooks() {
+  const load = (bytes, mime) => new Promise((ok, fail) => {
+    const url = URL.createObjectURL(new Blob([bytes], { type: mime || 'image/*' }));
+    const img = new Image();
+    img.onload = () => { URL.revokeObjectURL(url); ok(img); };
+    img.onerror = () => { URL.revokeObjectURL(url); fail(new Error('image')); };
+    img.src = url;
+  });
+  const jpeg = async (img, maxW, maxH) => {
+    const k = Math.min(1, maxW / img.naturalWidth, maxH / img.naturalHeight);
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(img.naturalWidth * k));
+    c.height = Math.max(1, Math.round(img.naturalHeight * k));
+    const g = c.getContext('2d');
+    g.fillStyle = '#fff';
+    g.fillRect(0, 0, c.width, c.height);
+    g.drawImage(img, 0, 0, c.width, c.height);
+    const blob = await new Promise((ok) => c.toBlob(ok, 'image/jpeg', 0.85));
+    return new Uint8Array(await blob.arrayBuffer());
+  };
+  return {
+    imageToJpeg: async (bytes) => jpeg(await load(bytes), 2000, 2000),
+    makeThumbnail: async (bytes, mime) => jpeg(await load(bytes, mime), 330, 470),
+  };
+}
 async function convert(item) {
   if (item.busy || !item.mode) return;
   Object.assign(item, { busy: true, result: null, inboxed: false, statusClass: '', progress: 0, status: t('st.converting') });
@@ -245,9 +271,11 @@ async function convert(item) {
       if (mode === 'pdf-crop') result = { name: `${base} (cropped).pdf`, bytes: await pdf.cropPdf(item.bytes, { onProgress, uniform: s.uniform }) };
       if (mode === 'pdf-raster') result = { name: `${base} (${tag}).pdf`, bytes: await pdf.rasterPdf(item.bytes, s.device, { mode: 'fit', ...r }) };
       if (mode === 'pdf-columns') result = { name: `${base} (columns).pdf`, bytes: await pdf.rasterPdf(item.bytes, s.device, { mode: 'columns', ...r }) };
-      if (mode === 'pdf-text' || mode === 'pdf-text-kepub') {
+      if (mode.startsWith('pdf-text')) {
         const epub = await pdf.pdfToEpub(item.bytes, item.name, { lang: s.lang, title: item.title, author: item.author, onProgress });
-        result = mode === 'pdf-text' ? { name: `${base}.epub`, bytes: epub } : await toKepubResult(base, epub);
+        if (mode === 'pdf-text') result = { name: `${base}.epub`, bytes: epub };
+        if (mode === 'pdf-text-kepub') result = await toKepubResult(base, epub);
+        if (mode === 'pdf-text-azw3') result = await toAzw3Result(base, epub, [], azw3Hooks());
       }
     } else if (mode.startsWith('comic-')) {
       const comic = await import('./core/browser/comic.js');
@@ -259,7 +287,7 @@ async function convert(item) {
         ? { name: `${name}.cbz`, bytes: await comic.comicToCbz(images, s.device, opts) }
         : { name: `${name} (${tag}).pdf`, bytes: await comic.comicToPdf(images, s.device, opts) };
     } else {
-      result = await convertText(item.type, item.bytes, item.name, { lang: s.lang, device: s.device, title: item.title, author: item.author }, mode);
+      result = await convertText(item.type, item.bytes, item.name, { lang: s.lang, device: s.device, title: item.title, author: item.author, azw3: azw3Hooks() }, mode);
     }
     item.result = result;
     item.notes = result.notes;
@@ -282,7 +310,7 @@ async function convert(item) {
 }
 
 // ---------- sharing ----------
-const MIME = { epub: 'application/epub+zip', pdf: 'application/pdf', cbz: 'application/vnd.comicbook+zip', txt: 'text/plain' };
+const MIME = { epub: 'application/epub+zip', azw3: 'application/x-mobi8-ebook', pdf: 'application/pdf', cbz: 'application/vnd.comicbook+zip', txt: 'text/plain' };
 const mimeOf = (name) => MIME[name.split('.').pop().toLowerCase()] || 'application/octet-stream';
 const asFile = (r) => new File([r.bytes], r.name, { type: mimeOf(r.name) });
 const canShare = (files) => { if (native) return true; try { return !!navigator.canShare?.({ files }); } catch { return false; } };
