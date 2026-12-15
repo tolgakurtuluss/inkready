@@ -2,7 +2,7 @@
 
 export const EXT_TYPES = {
   epub: 'epub', pdf: 'pdf', txt: 'txt', text: 'txt', md: 'md', markdown: 'md',
-  html: 'html', htm: 'html', xhtml: 'html', docx: 'docx', fb2: 'fb2', rtf: 'rtf',
+  html: 'html', htm: 'html', xhtml: 'html', docx: 'docx', fb2: 'fb2', rtf: 'rtf', odt: 'odt',
   cbz: 'comic', zip: 'zip', jpg: 'image', jpeg: 'image', png: 'image', webp: 'image', gif: 'image',
   mobi: 'mobi', azw: 'mobi', azw3: 'mobi', prc: 'mobi', kfx: 'kfx', cbr: 'cbr', doc: 'doc', djvu: 'djvu',
 };
@@ -17,6 +17,7 @@ export function extOf(name) {
 export function baseName(name) {
   const lower = name.toLowerCase();
   if (lower.endsWith('.fb2.zip')) return name.slice(0, -8);
+  if (lower.endsWith('.kepub.epub')) return name.slice(0, -11);
   const i = name.lastIndexOf('.');
   return i <= 0 ? name : name.slice(0, i);
 }
@@ -30,8 +31,9 @@ export function detectType(name, bytes) {
   if (ascii.startsWith('%PDF')) return 'pdf';
   if (ascii.startsWith('PK')) {
     if (ascii.includes('mimetypeapplication/epub+zip')) return 'epub';
+    if (ascii.includes('mimetypeapplication/vnd.oasis.opendocument.text')) return 'odt';
     const t = EXT_TYPES[ext];
-    if (t === 'docx' || t === 'epub' || t === 'comic' || t === 'zip') return t;
+    if (t === 'docx' || t === 'odt' || t === 'epub' || t === 'comic' || t === 'zip') return t;
     return 'zip';
   }
   if (ascii.startsWith('Rar!')) return 'cbr';
@@ -69,6 +71,14 @@ const NAMED = {
   szlig: 223, emsp: 8195, ensp: 8194, thinsp: 8201, zwnj: 8204, zwj: 8205, prime: 8242, Prime: 8243,
 };
 
+// Replaces HTML named entities (unknown to plain XML parsers) with numeric ones.
+export function namedToNumeric(s, unknown) {
+  return String(s).replace(/&([a-zA-Z][a-zA-Z0-9]*);/g, (m, name) => {
+    if (['amp', 'lt', 'gt', 'quot', 'apos'].includes(name)) return m;
+    return NAMED[name] ? `&#${NAMED[name]};` : unknown ?? m;
+  });
+}
+
 // HTML parçasını XHTML'e uygun hale getirir (boş etiketleri kapatır, varlıkları sayıya çevirir).
 export function toXhtml(html) {
   let s = String(html);
@@ -76,10 +86,7 @@ export function toXhtml(html) {
   s = s.replace(/<(script|iframe|object|embed|link|meta|input|button)\b[^>]*>/gi, '');
   s = s.replace(/<!--[\s\S]*?-->/g, '');
   s = s.replace(/<(br|hr|img|col|wbr|source|area|base|param|track)\b([^>]*?)\s*\/?>/gi, (m, tag, attrs) => `<${tag.toLowerCase()}${attrs} />`);
-  s = s.replace(/&([a-zA-Z][a-zA-Z0-9]*);/g, (m, name) => {
-    if (['amp', 'lt', 'gt', 'quot', 'apos'].includes(name)) return m;
-    return NAMED[name] ? `&#${NAMED[name]};` : '';
-  });
+  s = namedToNumeric(s, '');
   s = s.replace(/&(?!(?:#\d+|#x[0-9a-fA-F]+|amp|lt|gt|quot|apos);)/g, '&amp;');
   // Değeri tırnaksız öznitelikleri tırnakla.
   s = s.replace(/(<[a-zA-Z][^>]*?\s)([a-zA-Z-:]+)=([^\s"'>]+)/g, '$1$2="$3"');

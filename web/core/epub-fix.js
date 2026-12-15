@@ -1,7 +1,9 @@
-// EPUB'ları Amazon "Send to Kindle"ın reddetmeyeceği hale getirir.
-// Amazon'un sık reddettiği sorunlar: eksik XML kodlama bildirimi, geçersiz/eksik dil
-// bilgisi, <body> kimliğine bağlanan iç linkler, src'siz <img> etiketleri, yanlış paketlenmiş mimetype.
+// Repairs EPUBs so that Send to Kindle and picky readers accept them.
+// Common rejections: missing XML encoding declaration, missing/invalid language,
+// links to <body> ids, <img> tags without src, a badly packed mimetype.
 import { unzip, zipEpub, strToU8, strFromU8 } from './zip.js';
+import { t, AppError } from './i18n.js';
+import { escapeXml } from './util.js';
 
 const FONT_OBFUSCATION = ['http://www.idpf.org/2008/embedding', 'http://ns.adobe.com/pdf/enc#RC'];
 
@@ -10,7 +12,9 @@ const KINDLE_LANGS = new Set(('af ar eu bn bg ca zh hr cs da nl en et fi fr gl d
   'ne no nb nn pl pt pa ro ru sa sr sk sl es sv ta te tr uk ur cy yi id ms fa sw th vi la sq hy az be bs br co eo fo fy gd kk ky ' +
   'lb mk mn mt oc rm se sm tl tt ug uz zu').split(' '));
 
-export class DrmError extends Error {}
+export class DrmError extends Error {
+  constructor() { super(t('err.drm')); this.key = 'err.drm'; }
+}
 
 function dirOf(path) { const i = path.lastIndexOf('/'); return i < 0 ? '' : path.slice(0, i + 1); }
 function baseOf(path) { return path.slice(path.lastIndexOf('/') + 1); }
@@ -29,7 +33,7 @@ export function inspectEpub(bytes) {
  */
 export function fixEpub(bytes, opts = {}) {
   const { files, drm } = inspectEpub(bytes);
-  if (drm) throw new DrmError('Bu EPUB DRM korumalı. Uygulama korumalı dosyaları açmaz; satın aldığın yerin Kindle seçeneğini kullan.');
+  if (drm) throw new DrmError();
   const fixes = new Set();
   const defaultLang = opts.lang || 'tr';
 
@@ -37,9 +41,9 @@ export function fixEpub(bytes, opts = {}) {
   let opfPath = (container.match(/full-path="([^"]+)"/) || [])[1];
   if (!opfPath || !files[opfPath]) {
     opfPath = Object.keys(files).find((k) => k.endsWith('.opf'));
-    if (!opfPath) throw new Error('EPUB içinde kitap tanım dosyası (OPF) yok; dosya bozuk görünüyor.');
+    if (!opfPath) throw new AppError('err.noopf');
     files['META-INF/container.xml'] = strToU8(`<?xml version="1.0" encoding="utf-8"?>\n<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="${opfPath}" media-type="application/oebps-package+xml"/></rootfiles></container>`);
-    fixes.add('Eksik/bozuk container.xml yeniden yazıldı');
+    fixes.add(t('fix.container'));
   }
 
   const textPaths = Object.keys(files).filter((k) => /\.(x?html?|opf|ncx|xml|svg)$/i.test(k) && k !== 'mimetype');
@@ -51,10 +55,10 @@ export function fixEpub(bytes, opts = {}) {
     let s = text[p].replace(/^﻿/, '');
     if (!/^\s*<\?xml/.test(s)) {
       s = `<?xml version="1.0" encoding="utf-8"?>\n${s.replace(/^\s+/, '')}`;
-      fixes.add('XML kodlama bildirimi eklendi');
+      fixes.add(t('fix.xmldecl'));
     } else if (!/^\s*<\?xml[^>]*encoding=/.test(s)) {
       s = s.replace(/^\s*<\?xml([^?]*)\?>/, '<?xml$1 encoding="utf-8"?>');
-      fixes.add('XML kodlama bildirimi eklendi');
+      fixes.add(t('fix.xmldecl'));
     }
     text[p] = s;
   }
@@ -67,10 +71,25 @@ export function fixEpub(bytes, opts = {}) {
   if (!cur || !KINDLE_LANGS.has(primary)) {
     if (langMatch) opf = opf.replace(langMatch[0], `<dc:language>${defaultLang}</dc:language>`);
     else opf = opf.replace(/<\/metadata>/i, `<dc:language>${defaultLang}</dc:language></metadata>`);
-    fixes.add(`Dil bilgisi "${cur || 'yok'}" → "${defaultLang}" yapıldı`);
+    fixes.add(t('fix.lang', { from: cur || '-', to: defaultLang }));
   } else if (cur.includes('_')) {
     opf = opf.replace(langMatch[0], langMatch[0].replace(cur, cur.replace('_', '-')));
-    fixes.add('Dil kodu düzeltildi');
+    fixes.add(t('fix.langcode'));
+  }
+  // Optional title/author override.
+  if (opts.title) {
+    const v = escapeXml(opts.title);
+    opf = /<dc:title\b[^>]*>[\s\S]*?<\/dc:title>/i.test(opf)
+      ? opf.replace(/(<dc:title\b[^>]*>)[\s\S]*?(<\/dc:title>)/i, `$1${v}$2`)
+      : opf.replace(/<\/metadata>/i, `<dc:title>${v}</dc:title></metadata>`);
+    fixes.add(t('note.meta'));
+  }
+  if (opts.author) {
+    const v = escapeXml(opts.author);
+    opf = /<dc:creator\b[^>]*>[\s\S]*?<\/dc:creator>/i.test(opf)
+      ? opf.replace(/(<dc:creator\b[^>]*>)[\s\S]*?(<\/dc:creator>)/i, `$1${v}$2`)
+      : opf.replace(/<\/metadata>/i, `<dc:creator>${v}</dc:creator></metadata>`);
+    fixes.add(t('note.meta'));
   }
   text[opfPath] = opf;
   const title = ((opf.match(/<dc:title[^>]*>([^<]*)<\/dc:title>/i) || [])[1] || '').trim();
@@ -83,7 +102,7 @@ export function fixEpub(bytes, opts = {}) {
     for (const q of textPaths) {
       const before = text[q];
       text[q] = text[q].replace(re, '$1$2');
-      if (before !== text[q]) fixes.add('Bölüm başına giden iç linkler düzeltildi');
+      if (before !== text[q]) fixes.add(t('fix.bodylinks'));
     }
   }
 
@@ -97,7 +116,7 @@ export function fixEpub(bytes, opts = {}) {
       const target = resolvePath(dirOf(p), decodeURIComponent(src.split('#')[0]));
       return files[target] ? tag : '';
     });
-    if (before !== text[p]) fixes.add('Bozuk resim etiketleri kaldırıldı');
+    if (before !== text[p]) fixes.add(t('fix.images'));
   }
 
   for (const p of textPaths) files[p] = strToU8(text[p]);

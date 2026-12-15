@@ -1,35 +1,154 @@
-import { DEVICES, DEFAULT_DEVICE, getDevice } from './core/devices.js';
+import { DEVICES, BRANDS, DEFAULT_DEVICE, getDevice, brandOf } from './core/devices.js';
 import { detectType, baseName, safeFileName } from './core/util.js';
-import { convertText, modesFor, NOTES } from './core/convert.js';
+import { convertText, modesFor, noteFor, toKepubResult } from './core/convert.js';
 import { zipFiles } from './core/zip.js';
+import { t, setLang, getLang, UI_LANGS } from './core/i18n.js';
 
 const $ = (id) => document.getElementById(id);
 const items = [];
 let nextId = 1;
-const SEND_LIMIT = 200 * 1024 * 1024;
+let inbox = null; // set when served by `inkready ui --lan`
 
-// --- Ayarlar ---
+// ---------- language ----------
+setLang(localStorage.getItem('uiLang') || getLang());
+for (const [code, name] of UI_LANGS) $('uiLang').add(new Option(name, code));
+$('uiLang').value = getLang();
+$('uiLang').onchange = () => {
+  setLang($('uiLang').value);
+  localStorage.setItem('uiLang', getLang());
+  applyI18n();
+};
+
+function applyI18n() {
+  document.documentElement.lang = getLang();
+  for (const el of document.querySelectorAll('[data-i18n]')) el.textContent = t(el.dataset.i18n);
+  fillDevices();
+  renderSendHelp();
+  renderInbox();
+  for (const it of items) it.modes = modesFor(it.type, device());
+  render();
+}
+
+// ---------- settings ----------
 const deviceSel = $('device');
-for (const d of DEVICES) deviceSel.add(new Option(d.name, d.id));
-deviceSel.value = localStorage.getItem('device') || DEFAULT_DEVICE;
-$('lang').value = localStorage.getItem('lang') || 'tr';
-deviceSel.onchange = () => localStorage.setItem('device', deviceSel.value);
+function fillDevices() {
+  const keep = deviceSel.value || localStorage.getItem('device') || DEFAULT_DEVICE;
+  deviceSel.innerHTML = '';
+  for (const [brand, b] of Object.entries(BRANDS)) {
+    const list = DEVICES.filter((d) => d.brand === brand);
+    if (!list.length) continue;
+    const g = document.createElement('optgroup');
+    g.label = brand === 'other' ? t('dev.other') : b.name;
+    for (const d of list) g.append(new Option(d.color ? `${d.name} · ${t('dev.color')}` : d.name, d.id));
+    deviceSel.append(g);
+  }
+  deviceSel.append(new Option(t('dev.custom'), 'custom'));
+  deviceSel.value = keep;
+  if (!deviceSel.value) deviceSel.value = DEFAULT_DEVICE;
+  $('customBox').hidden = deviceSel.value !== 'custom';
+}
+
+const custom = () => ({ w: Number($('cw').value) || 1264, h: Number($('ch').value) || 1680, color: $('ccolor').checked });
+const device = () => getDevice(deviceSel.value, custom());
+
+function restore() {
+  const c = JSON.parse(localStorage.getItem('custom') || 'null');
+  if (c) { $('cw').value = c.w; $('ch').value = c.h; $('ccolor').checked = c.color; }
+  $('lang').value = localStorage.getItem('lang') || (getLang() === 'tr' ? 'tr' : 'en');
+}
+
+function onDeviceChange() {
+  localStorage.setItem('device', deviceSel.value);
+  localStorage.setItem('custom', JSON.stringify(custom()));
+  $('customBox').hidden = deviceSel.value !== 'custom';
+  if (deviceSel.value === 'custom') $('advanced').open = true;
+  for (const it of items) {
+    it.modes = modesFor(it.type, device());
+    if (!it.modes.some((m) => m.id === it.mode)) it.mode = it.modes[0]?.id;
+    it.result = null;
+    it.status = '';
+  }
+  renderSendHelp();
+  render();
+}
+deviceSel.onchange = onDeviceChange;
+for (const id of ['cw', 'ch', 'ccolor']) $(id).onchange = onDeviceChange;
 $('lang').onchange = () => localStorage.setItem('lang', $('lang').value);
 $('quality').oninput = () => { $('qualityVal').textContent = $('quality').value; };
 
 const settings = () => ({
-  device: getDevice(deviceSel.value),
+  device: device(),
   lang: $('lang').value,
   quality: Number($('quality').value) / 100,
   contrast: $('contrast').checked,
   uniform: $('uniform').checked,
 });
 
-// --- Dosya ekleme ---
+// ---------- send help ----------
+function renderSendHelp() {
+  const b = brandOf(device());
+  const box = $('sendHelp');
+  box.innerHTML = '';
+  const h = document.createElement('h2');
+  h.textContent = t('send.title', { brand: deviceSel.value === 'custom' ? t('dev.custom') : b.name });
+  const ul = document.createElement('ul');
+  for (const [kind, key, url] of b.send) {
+    const li = document.createElement('li');
+    const strong = document.createElement('strong');
+    strong.textContent = `${t(`send.${kind}`)}: `;
+    li.append(strong, t(key));
+    if (url) {
+      const a = document.createElement('a');
+      a.href = url;
+      a.target = '_blank';
+      a.rel = 'noopener';
+      a.textContent = ` ${new URL(url).hostname} ↗`;
+      li.append(a);
+    }
+    ul.append(li);
+  }
+  const p = document.createElement('p');
+  p.className = 'hint';
+  const cmd = document.createElement('code');
+  cmd.textContent = 'inkready ui --lan';
+  const [before, after] = t('send.cliHint').split('{cmd}');
+  p.append(before, cmd, after || '');
+  box.append(h, ul, p);
+}
+
+// ---------- Wi-Fi inbox (local CLI only) ----------
+async function detectInbox() {
+  if (!/^(127\.0\.0\.1|localhost)$/.test(location.hostname)) return;
+  try {
+    const r = await fetch('/api/info', { cache: 'no-store' });
+    const info = await r.json();
+    if (info.app === 'inkready' && info.inbox) { inbox = info.inbox; renderInbox(); render(); }
+  } catch { /* not served by the CLI */ }
+}
+function renderInbox() {
+  const b = $('inboxBanner');
+  b.hidden = !inbox;
+  $('inboxAll').hidden = !inbox;
+  if (!inbox) return;
+  b.innerHTML = '';
+  const code = document.createElement('code');
+  code.textContent = inbox;
+  b.append(`${t('send.wifi')}: `, code);
+}
+async function sendToInbox(item) {
+  const r = await fetch(`/api/inbox?name=${encodeURIComponent(item.result.name)}`, {
+    method: 'POST', headers: { 'X-InkReady': '1', 'Content-Type': 'application/octet-stream' }, body: item.result.bytes,
+  });
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  item.inboxed = true;
+  renderItem(item);
+}
+
+// ---------- adding files ----------
 const drop = $('drop');
 const input = $('file');
 drop.onclick = () => input.click();
-drop.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') input.click(); };
+drop.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); input.click(); } };
 input.onchange = () => { addFiles([...input.files]); input.value = ''; };
 drop.ondragover = (e) => { e.preventDefault(); drop.classList.add('over'); };
 drop.ondragleave = () => drop.classList.remove('over');
@@ -47,12 +166,12 @@ async function addFiles(files) {
   }
   if (images.length) {
     images.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
-    addItem({ name: images.length === 1 ? images[0].name : `${images.length} resim`, size: images.reduce((s, i) => s + i.bytes.length, 0), type: 'image', images });
+    addItem({ name: images.length === 1 ? images[0].name : t('st.images', { n: images.length }), size: images.reduce((s, i) => s + i.bytes.length, 0), type: 'image', images });
   }
 }
 
 function addItem(data) {
-  const item = { id: nextId++, ...data, modes: modesFor(data.type), status: '', result: null };
+  const item = { id: nextId++, ...data, modes: modesFor(data.type, device()), status: '', result: null, title: '', author: '' };
   item.mode = item.modes[0]?.id;
   items.push(item);
   render();
@@ -60,13 +179,14 @@ function addItem(data) {
 }
 
 async function analyze(item) {
-  item.status = 'PDF inceleniyor…';
+  item.status = t('st.analyzing');
   render();
   try {
     const { analyzePdf } = await import('./core/browser/pdf.js');
     const a = await analyzePdf(item.bytes);
-    item.info = `${a.pages} sayfa · ${a.scanned ? 'taranmış (resim)' : 'metin içeriyor'}${a.landscape ? ' · yatay sayfalar' : ''}`;
-    item.mode = a.scanned ? 'pdf-raster' : 'pdf-crop';
+    const kind = [a.scanned ? t('st.scanned') : t('st.hasText'), a.landscape ? t('st.landscape') : ''].filter(Boolean).join(' · ');
+    item.info = t('st.pdfInfo', { pages: a.pages, kind });
+    if (a.scanned) item.mode = 'pdf-raster';
     item.status = '';
   } catch (e) {
     item.status = e.message;
@@ -75,42 +195,49 @@ async function analyze(item) {
   render();
 }
 
-// --- Dönüştürme ---
+// ---------- converting ----------
 async function convert(item) {
   if (item.busy || !item.mode) return;
-  item.busy = true;
-  item.result = null;
-  item.statusClass = '';
-  item.progress = 0;
-  item.status = 'Dönüştürülüyor…';
+  Object.assign(item, { busy: true, result: null, inboxed: false, statusClass: '', progress: 0, status: t('st.converting') });
   render();
   const s = settings();
   const onProgress = (p, msg) => { item.progress = p; item.status = msg; renderItem(item); };
-  const base = safeFileName(baseName(item.name));
+  const base = safeFileName(item.title || baseName(item.name));
+  const tag = s.device.brand === 'other' ? 'e-reader' : brandOf(s.device).name.split(' ').pop();
+  const mode = item.mode;
   try {
     let result;
-    if (item.mode === 'pass') {
+    if (mode === 'pass') {
       result = { name: item.name, bytes: item.bytes };
-    } else if (item.mode.startsWith('pdf-')) {
+    } else if (mode.startsWith('pdf-')) {
       const pdf = await import('./core/browser/pdf.js');
-      if (item.mode === 'pdf-crop') result = { name: `${base} (kırpılmış).pdf`, bytes: await pdf.cropPdf(item.bytes, { onProgress, uniform: s.uniform }) };
-      if (item.mode === 'pdf-raster') result = { name: `${base} (Kindle).pdf`, bytes: await pdf.rasterPdf(item.bytes, s.device, { mode: 'fit', quality: s.quality, contrast: s.contrast, onProgress }) };
-      if (item.mode === 'pdf-columns') result = { name: `${base} (sütunlar).pdf`, bytes: await pdf.rasterPdf(item.bytes, s.device, { mode: 'columns', quality: s.quality, contrast: s.contrast, onProgress }) };
-      if (item.mode === 'pdf-text') result = { name: `${base}.epub`, bytes: await pdf.pdfToEpub(item.bytes, item.name, { lang: s.lang, onProgress }) };
-    } else if (item.mode.startsWith('comic-')) {
-      const { comicToPdf, imagesFromArchive } = await import('./core/browser/comic.js');
-      const images = item.images || imagesFromArchive(item.bytes);
-      const rtl = item.mode === 'comic-rtl';
-      result = { name: `${item.images && item.images.length > 1 ? 'resimler' : base} (Kindle).pdf`, bytes: await comicToPdf(images, s.device, { rtl, quality: s.quality, contrast: s.contrast, onProgress }) };
+      const r = { quality: s.quality, contrast: s.contrast, onProgress };
+      if (mode === 'pdf-crop') result = { name: `${base} (cropped).pdf`, bytes: await pdf.cropPdf(item.bytes, { onProgress, uniform: s.uniform }) };
+      if (mode === 'pdf-raster') result = { name: `${base} (${tag}).pdf`, bytes: await pdf.rasterPdf(item.bytes, s.device, { mode: 'fit', ...r }) };
+      if (mode === 'pdf-columns') result = { name: `${base} (columns).pdf`, bytes: await pdf.rasterPdf(item.bytes, s.device, { mode: 'columns', ...r }) };
+      if (mode === 'pdf-text' || mode === 'pdf-text-kepub') {
+        const epub = await pdf.pdfToEpub(item.bytes, item.name, { lang: s.lang, title: item.title, author: item.author, onProgress });
+        result = mode === 'pdf-text' ? { name: `${base}.epub`, bytes: epub } : await toKepubResult(base, epub);
+      }
+    } else if (mode.startsWith('comic-')) {
+      const comic = await import('./core/browser/comic.js');
+      const images = item.images || comic.imagesFromArchive(item.bytes);
+      const rtl = mode.endsWith('-rtl');
+      const opts = { rtl, quality: s.quality, contrast: s.contrast, onProgress, title: item.title || baseName(item.name) };
+      const name = item.images && item.images.length > 1 ? 'images' : base;
+      result = mode.startsWith('comic-cbz')
+        ? { name: `${name}.cbz`, bytes: await comic.comicToCbz(images, s.device, opts) }
+        : { name: `${name} (${tag}).pdf`, bytes: await comic.comicToPdf(images, s.device, opts) };
     } else {
-      result = await convertText(item.type, item.bytes, item.name, { lang: s.lang });
+      result = await convertText(item.type, item.bytes, item.name, { lang: s.lang, device: s.device, title: item.title, author: item.author }, mode);
     }
     item.result = result;
     item.notes = result.notes;
-    item.status = `Hazır · ${fmtSize(result.bytes.length)}`;
+    item.status = t('st.ready', { size: fmtSize(result.bytes.length) });
     item.statusClass = 'ok';
-    if (result.bytes.length > SEND_LIMIT) {
-      item.status += ' · 200 MB üstü: Send to Kindle kabul etmez, USB ile kopyala';
+    const b = brandOf(s.device);
+    if (b.limitMB && result.bytes.length > b.limitMB * 1048576) {
+      item.status += ` · ${t('st.overLimit', { limit: b.limitMB, method: b.limitMethod })}`;
       item.statusClass = 'warn';
     }
   } catch (e) {
@@ -124,13 +251,31 @@ async function convert(item) {
   }
 }
 
+// ---------- sharing ----------
+const MIME = { epub: 'application/epub+zip', pdf: 'application/pdf', cbz: 'application/vnd.comicbook+zip', txt: 'text/plain' };
+const mimeOf = (name) => MIME[name.split('.').pop().toLowerCase()] || 'application/octet-stream';
+const asFile = (r) => new File([r.bytes], r.name, { type: mimeOf(r.name) });
+const canShare = (files) => { try { return !!navigator.canShare?.({ files }); } catch { return false; } };
+
+async function share(files) {
+  try {
+    await navigator.share({ files });
+  } catch (e) {
+    if (e.name !== 'AbortError') alert(t('st.shareNo'));
+  }
+}
+
 $('convertAll').onclick = async () => {
   for (const item of items) if (!item.result && item.mode) await convert(item);
+};
+$('shareAll').onclick = () => share(items.filter((i) => i.result).map((i) => asFile(i.result)));
+$('inboxAll').onclick = async () => {
+  for (const it of items) if (it.result && !it.inboxed) await sendToInbox(it).catch((e) => { it.status = e.message; it.statusClass = 'err'; renderItem(it); });
 };
 $('zipAll').onclick = () => {
   const files = {};
   for (const it of items) if (it.result) files[uniqueName(files, it.result.name)] = it.result.bytes;
-  download(new Blob([zipFiles(files)], { type: 'application/zip' }), 'kindle-dosyalari.zip');
+  download(new Blob([zipFiles(files)], { type: 'application/zip' }), 'inkready.zip');
 };
 $('clear').onclick = () => {
   for (const it of items) if (it.url) URL.revokeObjectURL(it.url);
@@ -153,8 +298,14 @@ function download(blob, name) {
   setTimeout(() => URL.revokeObjectURL(a.href), 30000);
 }
 
-// --- Görünüm ---
-const MIME = { epub: 'application/epub+zip', pdf: 'application/pdf' };
+// ---------- rendering ----------
+function button(label, onclick, disabled = false) {
+  const b = document.createElement('button');
+  b.textContent = label;
+  b.disabled = disabled;
+  b.onclick = onclick;
+  return b;
+}
 
 function renderItem(item) {
   let el = document.querySelector(`[data-id="${item.id}"]`);
@@ -164,13 +315,18 @@ function renderItem(item) {
     el.dataset.id = item.id;
     $('list').append(el);
   }
-  const note = NOTES[item.type];
+  // Keep the metadata panel open across re-renders.
+  const wasOpen = el.querySelector('details')?.open;
   el.innerHTML = '';
   const top = document.createElement('div');
   top.className = 'top';
-  top.innerHTML = `<span class="name"></span><span class="meta"></span>`;
-  top.querySelector('.name').textContent = item.name;
-  top.querySelector('.meta').textContent = `${item.type.toUpperCase()} · ${fmtSize(item.size)}`;
+  const nm = document.createElement('span');
+  nm.className = 'name';
+  nm.textContent = item.name;
+  const meta = document.createElement('span');
+  meta.className = 'meta';
+  meta.textContent = `${item.type.toUpperCase()} · ${fmtSize(item.size)}`;
+  top.append(nm, meta);
   el.append(top);
   if (item.info) { const i = document.createElement('div'); i.className = 'status'; i.textContent = item.info; el.append(i); }
 
@@ -182,38 +338,54 @@ function renderItem(item) {
     sel.value = item.mode;
     sel.disabled = item.busy;
     sel.onchange = () => { item.mode = sel.value; item.result = null; item.status = ''; render(); };
-    row.append(sel);
-    const btn = document.createElement('button');
-    btn.textContent = item.busy ? 'Çalışıyor…' : 'Dönüştür';
-    btn.disabled = item.busy;
-    btn.onclick = () => convert(item);
-    row.append(btn);
+    row.append(sel, button(item.busy ? t('act.working') : t('act.convert'), () => convert(item), item.busy));
   }
   if (item.result) {
     if (!item.url || item.urlFor !== item.result) {
       if (item.url) URL.revokeObjectURL(item.url);
-      const ext = item.result.name.split('.').pop();
-      item.url = URL.createObjectURL(new Blob([item.result.bytes], { type: MIME[ext] || 'application/octet-stream' }));
+      item.url = URL.createObjectURL(new Blob([item.result.bytes], { type: mimeOf(item.result.name) }));
       item.urlFor = item.result;
     }
     const a = document.createElement('a');
     a.className = 'download';
     a.href = item.url;
     a.download = item.result.name;
-    a.textContent = 'İndir';
+    a.textContent = t('act.download');
     row.append(a);
+    const file = asFile(item.result);
+    if (canShare([file])) row.append(button(t('act.share'), () => share([file])));
+    if (inbox) {
+      row.append(button(item.inboxed ? `✓ ${t('st.inboxSent')}` : t('act.inbox'), () => sendToInbox(item).catch((e) => { item.status = e.message; item.statusClass = 'err'; renderItem(item); }), item.inboxed));
+    }
   }
-  const rm = document.createElement('button');
-  rm.textContent = 'Kaldır';
-  rm.disabled = item.busy;
-  rm.onclick = () => { items.splice(items.indexOf(item), 1); if (item.url) URL.revokeObjectURL(item.url); el.remove(); render(); };
-  row.append(rm);
+  row.append(button(t('act.remove'), () => { items.splice(items.indexOf(item), 1); if (item.url) URL.revokeObjectURL(item.url); el.remove(); render(); }, item.busy));
   el.append(row);
 
+  // Title/author override for outputs that carry metadata.
+  if (/epub|kepub|pdf-text|comic-cbz/.test(item.mode || '')) {
+    const det = document.createElement('details');
+    det.open = !!wasOpen;
+    const sum = document.createElement('summary');
+    sum.textContent = t('act.meta');
+    det.append(sum);
+    for (const [key, label] of [['title', 'meta.title'], ['author', 'meta.author']]) {
+      const lab = document.createElement('label');
+      lab.className = 'metaField';
+      const inp = document.createElement('input');
+      inp.value = item[key];
+      inp.placeholder = t(label);
+      inp.onchange = () => { item[key] = inp.value.trim(); item.result = null; item.status = ''; render(); };
+      lab.append(`${t(label)} `, inp);
+      det.append(lab);
+    }
+    el.append(det);
+  }
+
   if (item.progress != null) { const p = document.createElement('progress'); p.max = 1; p.value = item.progress; el.append(p); }
-  const status = item.status || (!item.modes.length ? note || NOTES.unknown : '');
+  const note = noteFor(item.type, device());
+  const status = item.status || (!item.modes.length ? note || t('note.unknown') : '');
   if (status) { const s = document.createElement('div'); s.className = `status ${item.statusClass || (!item.modes.length ? 'warn' : '')}`; s.textContent = status; el.append(s); }
-  if (item.type === 'mobi' && item.modes.length) { const s = document.createElement('div'); s.className = 'status warn'; s.textContent = NOTES.mobi; el.append(s); }
+  if (note && item.modes.length) { const s = document.createElement('div'); s.className = 'status warn'; s.textContent = note; el.append(s); }
   if (item.notes?.length) {
     const ul = document.createElement('ul');
     for (const n of item.notes) { const li = document.createElement('li'); li.textContent = n; ul.append(li); }
@@ -225,8 +397,36 @@ function render() {
   const ids = new Set(items.map((i) => String(i.id)));
   for (const el of [...$('list').children]) if (!ids.has(el.dataset.id)) el.remove();
   items.forEach(renderItem);
+  const done = items.filter((i) => i.result);
   $('actions').hidden = items.length === 0;
-  $('zipAll').disabled = !items.some((i) => i.result);
+  $('zipAll').disabled = !done.length;
+  $('shareAll').hidden = !(done.length > 1 && canShare(done.map((i) => asFile(i.result))));
+  $('inboxAll').hidden = !inbox || !done.length;
 }
 
+// ---------- files handed over by the OS (share sheet, "open with") ----------
+async function takeSharedFiles() {
+  if (!new URLSearchParams(location.search).has('shared') || !('caches' in window)) return;
+  const cache = await caches.open('inkready-shared');
+  const files = [];
+  for (const req of await cache.keys()) {
+    const res = await cache.match(req);
+    const name = decodeURIComponent(res.headers.get('x-name') || 'file');
+    files.push(new File([await res.blob()], name, { type: res.headers.get('content-type') || '' }));
+    await cache.delete(req);
+  }
+  history.replaceState(null, '', location.pathname);
+  if (files.length) addFiles(files);
+}
+if ('launchQueue' in window) {
+  window.launchQueue.setConsumer(async (params) => {
+    const files = await Promise.all((params.files || []).map((h) => h.getFile()));
+    if (files.length) addFiles(files);
+  });
+}
+
+restore();
+applyI18n();
+detectInbox();
+takeSharedFiles();
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});

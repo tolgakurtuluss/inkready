@@ -1,6 +1,7 @@
 // Bölümlerden Kindle dostu bir EPUB 3 kitabı üretir (EPUB 2 içindekiler dosyasıyla birlikte).
 import { zipEpub, strToU8 } from './zip.js';
 import { escapeXml, toXhtml } from './util.js';
+import { t } from './i18n.js';
 
 export const KINDLE_CSS = `
 body { margin: 0; padding: 0; text-align: justify; }
@@ -48,11 +49,11 @@ ${body}
  */
 export function buildEpub(book) {
   const lang = book.lang || 'tr';
-  const title = book.title || 'Adsız';
-  const author = book.author || 'Bilinmiyor';
+  const title = book.title || t('book.untitled');
+  const author = book.author || t('book.unknownAuthor');
   const id = `urn:uuid:${uuid()}`;
   const files = {};
-  const chapters = book.chapters.length ? book.chapters : [{ title, html: '<p>(boş)</p>' }];
+  const chapters = book.chapters.length ? book.chapters : [{ title, html: `<p>${t('book.empty')}</p>` }];
 
   files['META-INF/container.xml'] = strToU8(`<?xml version="1.0" encoding="utf-8"?>
 <container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container">
@@ -80,7 +81,7 @@ export function buildEpub(book) {
     const coverImg = book.images.find((i) => i.name === book.coverImage);
     if (coverImg) {
       coverMeta = `<meta name="cover" content="${coverImg.id}"/>`;
-      files['OEBPS/cover.xhtml'] = strToU8(xhtmlPage('Kapak', `<div class="img"><img src="images/${escapeXml(coverImg.name)}" alt="Kapak" /></div>`, lang));
+      files['OEBPS/cover.xhtml'] = strToU8(xhtmlPage(t('book.cover'), `<div class="img"><img src="images/${escapeXml(coverImg.name)}" alt="${escapeXml(t('book.cover'))}" /></div>`, lang));
       manifest.push('<item id="cover" href="cover.xhtml" media-type="application/xhtml+xml"/>');
       spine.push('<itemref idref="cover" linear="no"/>');
     }
@@ -146,7 +147,7 @@ export function splitHtmlChapters(html, fallbackTitle) {
   if (stripTags(pre).trim()) chapters.push({ title: fallbackTitle, html: pre });
   marks.forEach((mk, i) => {
     const end = i + 1 < marks.length ? marks[i + 1].index : html.length;
-    chapters.push({ title: mk.title || `Bölüm ${i + 1}`, html: html.slice(mk.end, end) });
+    chapters.push({ title: mk.title || t('book.chapter', { n: i + 1 }), html: html.slice(mk.end, end) });
   });
   return chapters;
 }

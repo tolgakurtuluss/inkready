@@ -5,6 +5,12 @@ import { unzipSync, strFromU8 } from 'fflate';
 import { DOMParser } from '@xmldom/xmldom';
 import { convertText, detectType } from '../web/core/convert.js';
 import { DrmError } from '../web/core/epub-fix.js';
+import { getDevice, DEVICES } from '../web/core/devices.js';
+import { modesFor } from '../web/core/convert.js';
+import { setLang } from '../web/core/i18n.js';
+
+setLang('tr');
+const kobo = getDevice('kobo-libra');
 
 const dir = new URL('./fixtures/', import.meta.url).pathname;
 const outDir = new URL('./out/', import.meta.url).pathname;
@@ -55,11 +61,34 @@ for (const f of readdirSync(dir).sort()) {
       if (a.includes('#bbody') || a.includes('<img alt') || a.includes('yok.jpg')) problems.push('onarım eksik');
       if (strFromU8(files['OPS/toc.ncx']).includes('#start')) problems.push('ncx link düzeltilmedi');
     }
+    if (f === 'belge.odt') {
+      const c = Object.entries(files).filter(([p]) => p.includes('chap')).map(([, d]) => strFromU8(d)).join('');
+      if (!c.includes('<strong>kalın</strong>') || !c.includes('<em>eğik</em>')) problems.push('ODT biçimlendirme kayıp');
+      if (!c.includes('Dipnot metni &amp; ayrıntı') || !c.includes('<li>')) problems.push('ODT dipnot/liste kayıp');
+      if (!c.includes('İkinci Bölüm') || !c.includes('ğüş')) problems.push('ODT bölüm/Türkçe karakter');
+    }
+    // Same file for a Kobo: must become a valid KEPUB with sentence spans.
+    const k = await convertText(type, bytes, f, { lang: 'tr', device: kobo });
+    if (!k.name.endsWith('.kepub.epub')) problems.push(`KEPUB adı yanlış: ${k.name}`);
+    const kv = validateEpub(k.bytes, k.name);
+    problems.push(...kv.problems.map((p) => 'KEPUB: ' + p));
+    const kc = Object.entries(kv.files).filter(([p]) => /\.x?html$/.test(p) && !/nav\./.test(p)).map(([, d]) => strFromU8(d)).join('');
+    if (!kc.includes('class="koboSpan" id="kobo.1.1"') || !kc.includes('id="book-inner"')) problems.push('KEPUB: kobo işaretleri yok');
+    if (/<span xmlns=/.test(kc)) problems.push('KEPUB: gereksiz xmlns');
+    writeFileSync(join(outDir, k.name), k.bytes);
     if (problems.length) { failed++; problems.forEach((p) => console.log('    ✗ ' + p)); }
   } catch (e) {
     if (f === 'drm.epub' && e instanceof DrmError) { console.log(`✓ ${f}: DRM doğru reddedildi`); continue; }
     failed++;
     console.log(`✗ ${f} (${type}): ${e.stack}`);
+  }
+}
+// Every device gets a sensible first choice for every input type.
+for (const d of DEVICES) {
+  for (const ty of ['epub', 'txt', 'pdf', 'comic', 'image', 'odt']) {
+    const first = modesFor(ty, d)[0]?.id;
+    if (!first) { failed++; console.log(`✗ ${d.id}: ${ty} için seçenek yok`); }
+    if (d.brand === 'kobo' && ['epub', 'txt'].includes(ty) && !/kepub/.test(first)) { failed++; console.log(`✗ ${d.id}: KEPUB önerilmedi`); }
   }
 }
 console.log(failed ? `\n${failed} sorun` : '\nHepsi geçti');

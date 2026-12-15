@@ -1,66 +1,96 @@
-// Dosya türüne göre önerilen Kindle dönüşümünü seçer ve çalıştırır (metin tabanlı biçimler).
-// PDF ve çizgi roman işlemleri tarayıcıda çizim gerektirdiği için browser/ klasöründedir.
+// Picks the best conversion for a file type on a given e-reader and runs the
+// text-based ones. PDF and comic work needs a canvas, so it lives in browser/.
 import { detectType, baseName, safeFileName } from './util.js';
 import { fixEpub } from './epub-fix.js';
+import { epubToKepub } from './kepub.js';
 import { txtToEpub, mdToEpub, htmlToEpub } from './text.js';
 import { docxToEpub } from './docx.js';
 import { fb2ToEpub } from './fb2.js';
+import { odtToEpub } from './odt.js';
+import { brandOf } from './devices.js';
+import { t } from './i18n.js';
 
-// Her tür için seçenekler. İlk seçenek önerilendir.
-export const MODES = {
-  epub: [{ id: 'epub-fix', label: 'EPUB onar (Send to Kindle uyumlu)' }],
-  txt: [{ id: 'to-epub', label: "EPUB'a çevir (bölümlere ayrılır)" }],
-  md: [{ id: 'to-epub', label: "EPUB'a çevir" }],
-  html: [{ id: 'to-epub', label: "EPUB'a çevir" }],
-  docx: [{ id: 'to-epub', label: "EPUB'a çevir" }],
-  fb2: [{ id: 'to-epub', label: "EPUB'a çevir" }],
-  pdf: [
-    { id: 'pdf-crop', label: 'Kenar boşluklarını kırp (PDF, metin keskin kalır)' },
-    { id: 'pdf-raster', label: 'Ekrana göre yeniden sayfala (taranmış PDF için)' },
-    { id: 'pdf-columns', label: 'İki sütunu ayır (akademik makale)' },
-    { id: 'pdf-text', label: "Metni çıkar, EPUB yap (deneysel, yazı boyutu ayarlanır)" },
-    { id: 'pass', label: 'Olduğu gibi bırak' },
-  ],
-  comic: [
-    { id: 'comic-ltr', label: 'Çizgi roman PDF (soldan sağa)' },
-    { id: 'comic-rtl', label: 'Manga PDF (sağdan sola)' },
-  ],
-  zip: [
-    { id: 'comic-ltr', label: 'Resim arşivi → çizgi roman PDF' },
-    { id: 'comic-rtl', label: 'Resim arşivi → manga PDF (sağdan sola)' },
-  ],
-  image: [{ id: 'comic-ltr', label: 'Resimleri cihaz ekranına göre PDF yap' }],
-  rtf: [{ id: 'pass', label: 'Olduğu gibi gönder (Send to Kindle RTF kabul ediyor)' }],
-  mobi: [{ id: 'pass', label: 'USB ile documents klasörüne kopyala (Send to Kindle MOBI kabul etmiyor)' }],
-};
+const TEXT_TYPES = ['txt', 'md', 'html', 'docx', 'fb2', 'odt'];
+const m = (id, labelKey = `mode.${id}`) => ({ id, get label() { return t(labelKey); } });
 
-export const NOTES = {
-  mobi: "MOBI/AZW3 dosyalarını Kindle'ı USB ile bağlayıp documents klasörüne kopyalarsan doğrudan açılır.",
-  kfx: 'KFX dosyaları yalnızca USB ile Kindle\'a kopyalanabilir; dönüştürülmez.',
-  cbr: 'CBR (RAR) desteklenmiyor. Arşivi telefonda/bilgisayarda açıp resimleri ZIP yapıp .cbz olarak yükle.',
-  doc: 'Eski .doc biçimi desteklenmiyor. Word ya da LibreOffice ile .docx olarak kaydedip yükle.',
-  djvu: 'DjVu desteklenmiyor. Önce PDF\'e çevirip yükle.',
-  unknown: 'Bu dosya türünü tanıyamadım.',
-};
+/** Ordered list of modes for a type on a device; the first one is the recommendation. */
+export function modesFor(type, device) {
+  const b = brandOf(device);
+  const kobo = b.ebook === 'kepub';
+  const reads = new Set(b.reads);
+  const native = m('pass', 'mode.pass-native');
 
-export function modesFor(type) {
-  return MODES[type] || [];
+  if (type === 'epub') return kobo ? [m('epub-kepub'), m('epub-fix')] : [m('epub-fix')];
+  if (TEXT_TYPES.includes(type)) {
+    const list = kobo ? [m('to-kepub'), m('to-epub')] : [m('to-epub')];
+    if (['fb2', 'docx'].includes(type) && reads.has(type)) list.push(native);
+    return list;
+  }
+  if (type === 'pdf') {
+    return [m('pdf-crop'), m('pdf-raster'), m('pdf-columns'), kobo ? m('pdf-text-kepub') : m('pdf-text'), m('pass')];
+  }
+  if (type === 'comic' || type === 'zip' || type === 'image') {
+    const cbz = reads.has('comic') ? [m('comic-cbz-ltr'), m('comic-cbz-rtl')] : [];
+    const pdf = [m('comic-pdf-ltr'), m('comic-pdf-rtl')];
+    return b.comic === 'cbz' ? [...cbz, ...pdf] : [...pdf, ...cbz];
+  }
+  if (type === 'mobi') return reads.has('mobi') ? [device?.brand === 'kindle' ? m('pass') : native] : [];
+  if (type === 'kfx') return device?.brand === 'kindle' ? [m('pass')] : [];
+  if (type === 'cbr' || type === 'djvu' || type === 'rtf') return reads.has(type) ? [native] : [];
+  return [];
 }
 
-const out = (name, ext, bytes, extra = {}) => ({ name: `${safeFileName(name)}.${ext}`, bytes, ...extra });
+/** A note to show next to a file type on a device, or null. */
+export function noteFor(type, device) {
+  const reads = new Set(brandOf(device).reads);
+  const kindle = device?.brand === 'kindle';
+  if (type === 'mobi') return t(kindle ? 'note.mobi.kindle' : reads.has('mobi') ? 'note.mobi.ok' : 'note.mobi.no');
+  if (type === 'kfx') return t('note.kfx');
+  if (type === 'cbr') return t(reads.has('cbr') ? 'note.cbr.ok' : 'note.cbr.no');
+  if (type === 'djvu') return t(reads.has('djvu') ? 'note.djvu.ok' : 'note.djvu.no');
+  if (type === 'rtf' && kindle) return t('note.rtf.kindle');
+  if (type === 'doc') return t('note.doc');
+  if (type === 'unknown') return t('note.unknown');
+  if (type === 'rtf' && !reads.has('rtf')) return t('note.unknown');
+  return null;
+}
 
-// Metin tabanlı dönüşümler (tarayıcıda ve Node'da çalışır).
-export async function convertText(type, bytes, fileName, opts = {}) {
-  const base = baseName(fileName);
+const out = (name, ext, bytes, notes) => ({ name: `${safeFileName(name)}.${ext}`, bytes, ...(notes?.length ? { notes } : {}) });
+
+async function textToEpub(type, bytes, fileName, opts) {
+  if (type === 'txt') return txtToEpub(bytes, fileName, opts);
+  if (type === 'md') return mdToEpub(bytes, fileName, opts);
+  if (type === 'html') return htmlToEpub(bytes, fileName, opts);
+  if (type === 'docx') return docxToEpub(bytes, fileName, opts);
+  if (type === 'fb2') return fb2ToEpub(bytes, fileName, opts);
+  if (type === 'odt') return odtToEpub(bytes, fileName, opts);
+  return null;
+}
+
+/** Turns any EPUB into a KEPUB result. */
+export async function toKepubResult(base, epubBytes, notes = []) {
+  const k = await epubToKepub(epubBytes);
+  return out(base, 'kepub.epub', k.bytes, [...notes, ...k.notes]);
+}
+
+/**
+ * Text-based conversions (browser and Node). Returns null for PDF/comic modes.
+ * @param {string} mode  one of the ids from modesFor()
+ */
+export async function convertText(type, bytes, fileName, opts = {}, mode) {
+  const base = opts.title || baseName(fileName);
+  mode = mode || modesFor(type, opts.device)[0]?.id || 'pass';
+  if (mode === 'pass') return { name: fileName, bytes };
   if (type === 'epub') {
     const r = fixEpub(bytes, opts);
-    return out(base, 'epub', r.bytes, { notes: r.fixes.length ? r.fixes : ['Sorun bulunmadı, yeniden paketlendi'] });
+    if (mode === 'epub-kepub') return toKepubResult(base, r.bytes, r.fixes);
+    return out(base, 'epub', r.bytes, r.fixes.length ? r.fixes : [t('note.epub.clean')]);
   }
-  if (type === 'txt') return out(base, 'epub', txtToEpub(bytes, fileName, opts));
-  if (type === 'md') return out(base, 'epub', mdToEpub(bytes, fileName, opts));
-  if (type === 'html') return out(base, 'epub', htmlToEpub(bytes, fileName, opts));
-  if (type === 'docx') return out(base, 'epub', await docxToEpub(bytes, fileName, opts));
-  if (type === 'fb2') return out(base, 'epub', await fb2ToEpub(bytes, fileName, opts));
+  if (TEXT_TYPES.includes(type)) {
+    const epub = await textToEpub(type, bytes, fileName, opts);
+    if (mode === 'to-kepub') return toKepubResult(base, epub);
+    return out(base, 'epub', epub);
+  }
   return null;
 }
 

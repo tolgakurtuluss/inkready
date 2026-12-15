@@ -1,31 +1,42 @@
 {
-  "name": "kindle-donustur",
-  "version": "0.1.0",
-  "description": "PDF, EPUB, TXT, DOCX, FB2 ve çizgi roman dosyalarını Kindle için en iyi biçime çevirir. Tarayıcıda ve Termux'ta çalışır.",
+  "name": "inkready",
+  "version": "0.2.0",
+  "description": "Make any book ready for your e-reader: EPUB repair, Kobo KEPUB, PDF crop/reflow, comics to CBZ/PDF, Wi-Fi inbox and email sending. Runs in the browser and in Termux.",
   "scripts": {
     "test": "node test/run.mjs",
     "vendor": "node scripts/vendor.mjs",
-    "arayuz": "node bin/cli.js arayuz",
-    "test:pdf": "node test/make-pdfs.mjs && node test/run-pdf.mjs"
+    "test:pdf": "node test/make-pdfs.mjs && node test/run-pdf.mjs",
+    "test:ui": "node test/ui-smoke.mjs",
+    "ui": "node bin/cli.js ui"
   },
   "keywords": [
-    "kindle",
+    "ebook",
     "epub",
+    "kepub",
+    "kobo",
+    "kindle",
+    "pocketbook",
+    "tolino",
+    "boox",
+    "remarkable",
+    "e-reader",
     "pdf",
-    "termux",
-    "send-to-kindle",
-    "k2pdfopt",
-    "comic"
+    "comic",
+    "cbz",
+    "termux"
   ],
   "license": "MIT",
   "dependencies": {
     "@xmldom/xmldom": "^0.9.12",
     "fflate": "^0.8.4",
     "mammoth": "^1.13.1",
-    "marked": "^18.4.2"
+    "marked": "^18.4.2",
+    "nodemailer": "^10.6.7",
+    "qrcode-terminal": "^0.12.0"
   },
   "type": "module",
   "bin": {
+    "inkready": "bin/cli.js",
     "kindle-donustur": "bin/cli.js"
   },
   "files": [
@@ -33,11 +44,17 @@
     "web"
   ],
   "engines": {
-    "node": ">=18"
+    "node": ">=20"
   },
   "devDependencies": {
     "@napi-rs/canvas": "^1.2.1",
+    "jsdom": "^31.3.0",
     "pdf-lib": "^1.17.1",
     "pdfjs-dist": "^6.5.438"
-  }
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tolgakurtuluss/inkready.git"
+  },
+  "homepage": "https://tolgakurtuluss.github.io/inkready/"
 }

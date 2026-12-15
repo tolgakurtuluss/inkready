@@ -4,6 +4,7 @@ import { PDFDocument } from 'pdf-lib';
 import { makeCanvas, contentBox, cropCanvas, findGutter, sliceVertical, fitCanvas, toEink, canvasToJpeg } from './canvas.js';
 import { buildEpub } from '../epub-build.js';
 import { escapeXml, baseName } from '../util.js';
+import { t, AppError } from '../i18n.js';
 
 pdfjs.GlobalWorkerOptions.workerSrc = new URL('../../vendor/pdf.worker.min.mjs', import.meta.url).href;
 
@@ -15,7 +16,7 @@ async function openPdf(bytes) {
   try {
     return await pdfjs.getDocument({ data: bytes.slice(), isEvalSupported: false }).promise;
   } catch (e) {
-    if (e?.name === 'PasswordException') throw new ProtectedPdfError('Bu PDF parola korumalı; açılamıyor.');
+    if (e?.name === 'PasswordException') throw new ProtectedPdfError(t('err.pdfPass'));
     throw e;
   }
 }
@@ -24,7 +25,7 @@ async function assertNotEncrypted(bytes) {
   try {
     await PDFDocument.load(bytes, { updateMetadata: false });
   } catch (e) {
-    if (/encrypt/i.test(e?.message || '')) throw new ProtectedPdfError('Bu PDF şifreli/korumalı. Uygulama korumalı PDF\'leri değiştirmez; olduğu gibi göndermeyi deneyebilirsin.');
+    if (/encrypt/i.test(e?.message || '')) throw new ProtectedPdfError(t('err.pdfEnc'));
     throw e;
   }
 }
@@ -81,7 +82,7 @@ async function pageBoxes(doc, onProgress, label) {
     const canvas = await render(page, scale, 0);
     boxes.push(contentBox(canvas));
     page.cleanup();
-    onProgress?.(i / doc.numPages, `${label} ${i}/${doc.numPages}`);
+    onProgress?.(i / doc.numPages, t('st.page', { i, n: doc.numPages }));
   }
   return boxes;
 }
@@ -105,7 +106,7 @@ function uniformBoxes(boxes) {
 export async function cropPdf(bytes, { onProgress, uniform = true } = {}) {
   await assertNotEncrypted(bytes);
   const doc = await openPdf(bytes);
-  let boxes = await pageBoxes(doc, onProgress, 'Sayfalar inceleniyor');
+  let boxes = await pageBoxes(doc, onProgress, '');
   const views = [];
   for (let i = 1; i <= doc.numPages; i++) views.push((await doc.getPage(i)).view);
   await doc.loadingTask.destroy();
@@ -186,7 +187,7 @@ export async function rasterPdf(bytes, device, { mode = 'fit', quality = 0.8, co
       pg.drawImage(jpg, { x: (pw - jpg.width * s) / 2, y: mode === 'columns' ? 0 : pageH - jpg.height * s - (ph - jpg.height * s) / 2, width: jpg.width * s, height: jpg.height * s });
       made++;
     }
-    onProgress?.(i / doc.numPages, `Sayfa ${i}/${doc.numPages} → ${made} ekran`);
+    onProgress?.(i / doc.numPages, `${t('st.page', { i, n: doc.numPages })} → ${made}`);
   }
   await doc.loadingTask.destroy();
   return pdfOut.save();
@@ -204,7 +205,7 @@ export async function pdfToEpub(bytes, fileName, { lang = 'tr', title, author, o
     const tc = await page.getTextContent();
     pages.push({ lines: toLines(tc.items, page.view[3]), height: v.height, width: v.width });
     page.cleanup();
-    onProgress?.(i / doc.numPages, `Metin okunuyor ${i}/${doc.numPages}`);
+    onProgress?.(i / doc.numPages, t('st.page', { i, n: doc.numPages }));
   }
   await doc.loadingTask.destroy();
 
@@ -227,7 +228,7 @@ export async function pdfToEpub(bytes, fileName, { lang = 'tr', title, author, o
   }
 
   const all = pages.flatMap((p) => p.lines);
-  if (all.length === 0) throw new Error('Bu PDF\'te seçilebilir metin yok (taranmış olabilir). "Ekrana göre yeniden sayfala" seçeneğini kullan.');
+  if (all.length === 0) throw new AppError('err.pdfNoText');
   const sizes = all.map((l) => l.size).sort((a, b) => a - b);
   const body = sizes[Math.floor(sizes.length / 2)];
 
@@ -276,7 +277,7 @@ export async function pdfToEpub(bytes, fileName, { lang = 'tr', title, author, o
     const html = chapters[0].html;
     const per = Math.ceil(html.length / Math.ceil(pages.length / 25));
     finalChapters = [];
-    for (let k = 0; k < html.length; k += per) finalChapters.push({ title: `Kısım ${finalChapters.length + 1}`, html: html.slice(k, k + per) });
+    for (let k = 0; k < html.length; k += per) finalChapters.push({ title: t('book.part', { n: finalChapters.length + 1 }), html: html.slice(k, k + per) });
   }
   return buildEpub({
     title: title || meta?.info?.Title?.trim() || baseName(fileName),

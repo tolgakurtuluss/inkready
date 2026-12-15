@@ -44,3 +44,16 @@ for (const k of chaps) console.log('   ', k, strFromU8(z[k]).replace(/[\s\S]*<bo
 const imgs = imagesFromArchive(fx('cizgi.cbz'));
 console.log('  cbz resimleri:', imgs.map((i) => i.name).join(', '));
 await snapshot(await comicToPdf(imgs, dev, { rtl: true, onProgress: log }), 'manga', [1, 3, 4]);
+
+// CBZ for a Kobo: numbered JPEGs plus ComicInfo.xml with right-to-left reading.
+const { comicToCbz } = await import('../web/core/browser/comic.js');
+const { toKepubResult } = await import('../web/core/convert.js');
+const kobo = getDevice('kobo-libra');
+const cbz = unzipSync(await comicToCbz(imgs, kobo, { rtl: true, title: 'Deneme & Manga', onProgress: log }));
+const pages = Object.keys(cbz).filter((k) => k.endsWith('.jpg'));
+const info = strFromU8(cbz['ComicInfo.xml']);
+console.log(`  cbz: ${pages.length} sayfa, ${info.includes('YesAndRightToLeft') && info.includes('&amp;') ? 'ComicInfo doğru' : 'ComicInfo HATALI'}`);
+if (pages.length < 4 || !info.includes('YesAndRightToLeft')) process.exit(1);
+const kep = await toKepubResult('metin', epub);
+console.log(`  pdf→kepub: ${kep.name}, ${kep.notes.join('; ')}`);
+if (!kep.name.endsWith('.kepub.epub')) process.exit(1);

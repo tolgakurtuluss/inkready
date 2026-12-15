@@ -1,70 +1,90 @@
-# Kindle Dönüştür
+# InkReady
 
-PDF, EPUB, TXT, Markdown, HTML, Word (DOCX), FB2 ve çizgi roman/manga dosyalarını Kindle'da en rahat okunacak biçime çevirir.
+**Make any book ready for your e-reader.** Kindle, Kobo, PocketBook, tolino, Onyx Boox, reMarkable, Nook or any other EPUB reader.
 
-- **Sunucu gerekmez:** Bütün dönüşüm tarayıcıda yapılır, dosyalar cihazdan çıkmaz. GitHub Pages'te statik site olarak çalışır.
-- **Termux'tan da çalışır:** `kindle-donustur` komutu metin tabanlı dosyaları doğrudan çevirir, PDF ve çizgi roman için arayüzü telefonda açar.
-- **Çevrimdışı:** Kütüphaneler `web/vendor` içinde; CDN'e bağlı değil. Site bir kez açıldıktan sonra uygulama gibi yüklenebilir.
+- Web app: **https://tolgakurtuluss.github.io/inkready/** (works offline once opened, installable as an app)
+- Everything runs on your device. Files are never uploaded.
+- Türkçe açıklama aşağıda.
 
-## Ne yapar?
+## What it does
 
-| Girdi | Önerilen çıktı | Neden |
-|---|---|---|
-| EPUB | Onarılmış EPUB | Send to Kindle'ın reddettiği yaygın sorunları düzeltir (kodlama bildirimi, dil, iç linkler, bozuk resimler, paketleme). Yazı boyutu ve sözlük çalışır. |
-| TXT | EPUB | Türkçe kodlamayı (UTF-8 / Windows-1254) bulur, "BÖLÜM 1" gibi başlıklardan bölümler ve içindekiler oluşturur, satır sonu tirelerini birleştirir. |
-| DOCX, MD, HTML, FB2 | EPUB | Başlıklardan bölümlere ayırır, resimleri korur. |
-| Metin PDF | Kırpılmış PDF | Beyaz kenarları atar; metin vektör kalır, dosya küçük kalır. (`k2pdfopt`'un en sık kullanılan işi.) |
-| Taranmış PDF | Ekrana göre PDF | Her sayfayı ekran oranında yeniden çizer, çift sayfalık taramaları böler, kâğıdı beyazlatır. |
-| İki sütunlu makale | Sütunlara bölünmüş PDF | Sütunları alt alta, ekran genişliğinde gösterir. |
-| PDF (deneysel) | EPUB | Metni çıkarır, üst/alt bilgileri ve sayfa numaralarını atar, paragrafları birleştirir. Tablo ve resimler kaybolur. |
-| CBZ/ZIP, resimler | Ekrana göre PDF | Kenarları kırpar, çift sayfaları böler (manga için sağdan sola), griye çevirir, küçültür. |
-| MOBI/AZW3 | — | Send to Kindle artık kabul etmiyor; USB ile `documents` klasörüne kopyala. |
+Pick your device and drop files. InkReady chooses the best output for that device and tells you how to get it there.
 
-DRM korumalı EPUB'lar ve şifreli PDF'ler açılmaz. Araç yalnızca okuma hakkın olan korumasız dosyalar içindir.
+| You add | You get |
+|---|---|
+| EPUB | Repaired EPUB (fixes the usual Send to Kindle / reader rejections). On Kobo: **KEPUB** (`.kepub.epub`) |
+| TXT, Markdown, HTML, Word (DOCX), LibreOffice (ODT), FB2 | EPUB with chapters and a table of contents (KEPUB on Kobo). Turkish/Windows encodings are fixed |
+| PDF with text | Margins cropped (text stays sharp), two-column papers split, or reflowable EPUB/KEPUB (experimental) |
+| Scanned PDF | Re-paginated to your screen size, two-page scans split, contrast tuned for e-ink |
+| CBZ/ZIP, JPG/PNG (comics, manga) | **CBZ** with ComicInfo.xml for Kobo, PocketBook and Boox; screen-sized **PDF** for Kindle, tolino, reMarkable, Nook. Borders cropped, spreads split (right-to-left for manga), grayscale on B/W screens |
+| MOBI, AZW3, KFX, CBR, DjVu, RTF | Kept as is when your device opens it natively, otherwise a clear note on what to do |
 
-## Kullanım
+38 device profiles with screen sizes, plus a custom screen size. DRM-protected and encrypted files are refused.
 
-### Tarayıcıda (GitHub Pages)
+## Getting books onto the device
 
-Sayfayı aç, Kindle modelini seç, dosyaları sürükle ya da seç, **Hepsini dönüştür**'e bas, indir. Sonra Send to Kindle, e-posta, Kindle uygulaması ya da USB ile gönder.
+The web app shows the methods for the device you picked. In short:
 
-### Termux
+| Device | Fastest way |
+|---|---|
+| Kindle | Send to Kindle on the web (200 MB) or email (25 files, 50 MB per email), Kindle app share, USB |
+| Kobo | Dropbox sync (Forma, Sage, Elipsa, Libra Colour; Clara needs Kobo Plus), **InkReady Wi-Fi inbox** in the Kobo browser, USB |
+| PocketBook | Send-to-PocketBook email (`name@pbsync.com`), PocketBook Cloud, Wi-Fi inbox, USB |
+| tolino | tolino webreader upload → cloud sync (EPUB, PDF), USB |
+| Boox | BOOXDrop on the same Wi-Fi, send2boox (push.boox.com), Android share, Wi-Fi inbox |
+| reMarkable | my.remarkable.com upload (PDF/EPUB, 100 MB), app share, USB web interface |
 
-```sh
-pkg install nodejs
-npm install -g github:tolgakurtuluss/kindle-donustur
-kindle-donustur ~/storage/downloads/kitap.txt ~/storage/downloads/*.epub -o ~/storage/downloads/kindle
-kindle-donustur arayuz      # PDF ve çizgi roman için arayüzü telefonun tarayıcısında açar
-```
+On phones the **Share** button hands the converted file straight to the Kindle, Kobo, reMarkable or Boox app, mail or Dropbox (where the browser can share that file type). Installed on Android, InkReady also shows up in the share sheet, so you can send a book to it from your downloads or a chat app.
 
-`--dil en` ile kitap dilini, `--yazar` ve `--baslik` ile künyeyi değiştirebilirsin. `kindle-donustur --yardim` tüm seçenekleri gösterir.
-`kindle-donustur arayuz --ag` arayüzü aynı Wi-Fi'deki bilgisayardan da açılabilir yapar.
-
-### Geliştirme
+## Command line and Termux
 
 ```sh
-npm install
-npm test            # metin biçimleri
-npm run test:pdf    # PDF ve çizgi roman (Node'da tarayıcı taklidiyle)
-npm run vendor      # kütüphaneleri güncelledikten sonra web/vendor'ı yeniler
-npm run arayuz      # yerel sunucu
+npm install -g github:tolgakurtuluss/inkready
 ```
 
-## Yapı
-
+```sh
+inkready book.txt notes.docx --device kobo        # convert (KEPUB for Kobo)
+inkready ui                                       # open the full web app locally
+inkready ui --lan                                 # …plus a Wi-Fi inbox for your e-reader
+inkready inbox *.epub                             # just serve books to the e-reader browser
+inkready send --to kindle *.epub                  # email to Send to Kindle / Send-to-PocketBook
+inkready devices                                  # list device ids
+inkready config                                   # where the email settings live
 ```
-web/                 GitHub Pages'e giden statik site
-  core/              Tarayıcı ve Node'da ortak dönüştürücüler
-  core/browser/      Çizim gerektiren PDF ve çizgi roman işlemleri
-  vendor/            pdf.js (legacy), pdf-lib, fflate, marked, mammoth
-bin/cli.js           Komut satırı ve yerel sunucu
-test/                Örnek dosyalar ve doğrulama
+
+**Wi-Fi inbox:** `inkready ui --lan` prints an address and a QR code such as `http://192.168.1.20:8788/a1b2c3/`. Convert in the web app, tap **Send to Wi-Fi inbox**, then open that address in your e-reader's browser and tap the book. It works with Kobo, PocketBook, Boox and other readers with a browser. Kindle's browser only downloads MOBI/AZW/TXT, so use email or Send to Kindle there. The inbox is only reachable from your own network, behind a random path, and only while the command runs.
+
+**Email:** `inkready config` prints a settings template for `~/.config/inkready/config.json` (SMTP server, from address, saved targets like `kindle` and `pocketbook`). The password comes from the `INKREADY_SMTP_PASS` environment variable. Large batches are split to stay under each service's limits. `--dry-run` shows what would be sent. Add `--send kindle` to a convert command to convert and send in one go. For Send to Kindle, your sending address must be on the approved list in your Amazon account.
+
+The old `kindle-donustur` command still works as an alias.
+
+## Development
+
+```sh
+npm ci
+npm test          # text formats, KEPUB, device recommendations
+npm run test:pdf  # PDF and comic paths (in Node, with a canvas shim)
+npm run test:ui   # loads the web app in jsdom and converts files
+npm run vendor    # refresh web/vendor from node_modules
+npm run ui        # local web app at http://127.0.0.1:8787
 ```
 
-## GitHub Pages'i açmak
+Structure: `web/core` holds the converters (shared by the web app and the CLI), `web/core/browser` the canvas-based PDF and comic code, `bin/cli.js` the command line, `docs/RESEARCH.md` the research notes and roadmap.
 
-Depo ayarlarında **Pages → Source: GitHub Actions** seç. `main` dalına her gönderimde testler çalışır ve `web/` klasörü yayınlanır. Ücretsiz GitHub planında Pages için deponun herkese açık olması gerekir.
+Pushing to `main` runs the tests and deploys `web/` to GitHub Pages (repository Settings → Pages → Source: GitHub Actions).
 
-## Lisans
+## License
 
 MIT
+
+---
+
+## Türkçe
+
+**InkReady**, kitap ve belgelerini e-okuyucuna hazırlar: Kindle, Kobo, PocketBook, tolino, Boox, reMarkable, Nook ve diğerleri. Arayüz Türkçe ve İngilizce; dil sağ üstten değişir.
+
+- Web: **https://tolgakurtuluss.github.io/inkready/**. Dosyalar cihazından çıkmaz.
+- Cihazını seç, dosyaları bırak: Kobo için KEPUB, Kindle için onarılmış EPUB, çizgi roman için Kobo/PocketBook/Boox'ta CBZ, diğerlerinde ekran boyutunda PDF yapar.
+- Telefonda **Paylaş** düğmesi dosyayı doğrudan Kindle, Kobo, reMarkable ya da Boox uygulamasına verir. Android'de uygulama olarak kurunca paylaş menüsünde de çıkar.
+- Termux: `npm install -g github:tolgakurtuluss/inkready`, sonra `inkready ui --lan`. Yazılan adresi (ya da QR'ı) Kobo/PocketBook/Boox tarayıcısında açıp kitaba dokunman yeterli.
+- E-posta ile gönderme: `inkready config` ile ayar dosyasını oluştur, parolayı `INKREADY_SMTP_PASS` değişkenine koy, `inkready send --to kindle kitap.epub`.

@@ -37,3 +37,15 @@ a.download { display: inline-block; padding: 8px 14px; border-radius: 8px; backg
 .help { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 4px 16px 12px; margin: 24px 0; }
 .help ul { padding-left: 18px; }
 code { background: var(--bg); padding: 1px 4px; border-radius: 4px; }
+.brand { display: flex; align-items: center; gap: 10px; }
+.brand h1 { flex: 1; }
+.brand select { font-size: .9rem; }
+.custom { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin: 6px 0; }
+.custom input[type=number] { width: 6em; }
+.banner { background: var(--card); border: 1px solid var(--accent); border-radius: 12px; padding: 10px 14px; margin: 0 0 16px; word-break: break-all; }
+.item details { font-size: .9rem; }
+.item details summary { cursor: pointer; color: var(--muted); }
+.metaField { display: flex; gap: 8px; align-items: center; margin: 6px 0; color: var(--muted); }
+.metaField input { flex: 1; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--fg); font: inherit; }
+.help a { color: var(--accent); }
+footer a { color: inherit; }

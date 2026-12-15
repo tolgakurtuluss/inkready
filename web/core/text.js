@@ -3,6 +3,7 @@ import { marked } from 'marked';
 import { buildEpub, splitHtmlChapters, liftTitle } from './epub-build.js';
 import { decodeText, escapeXml, baseName } from './util.js';
 import { extractDataImages } from './images.js';
+import { t } from './i18n.js';
 
 const HEADING_RE = /^\s*((BÖLÜM|Bölüm|BOLUM|Bolum|KISIM|Kısım|CHAPTER|Chapter|PART|Part|KİTAP|Kitap)\s+[\wÇĞİÖŞÜçğıöşü.-]+.*|[IVXLC]{1,7}\.?|\d{1,3}\.?|\*\s*\*\s*\*)\s*$/;
 
@@ -52,7 +53,7 @@ export function txtToChapters(text, title) {
   flush();
   if (current.paras.length) chapters.push(current);
   return chapters.map((c, i) => ({
-    title: c.title || `Bölüm ${i + 1}`,
+    title: c.title || t('book.chapter', { n: i + 1 }),
     html: c.paras.map((p, j) => (p === '\u0000scene' ? '<p class="scene">* * *</p>' : `<p${j === 0 ? ' class="first"' : ''}>${escapeXml(p)}</p>`)).join('\n'),
     raw: true,
   }));

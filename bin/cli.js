@@ -1,56 +1,163 @@
 #!/usr/bin/env node
-// Kindle Dönüştür komut satırı: metin tabanlı dosyaları doğrudan çevirir,
-// PDF ve çizgi roman için web arayüzünü yerelde açar (Termux dahil).
-import { readFileSync, writeFileSync, mkdirSync, existsSync, statSync, createReadStream } from 'node:fs';
+// InkReady command line: converts text-based books directly, opens the web UI
+// locally (Termux too), runs a Wi-Fi inbox for e-reader browsers and emails books.
+import { readFileSync, writeFileSync, mkdirSync, existsSync, statSync, readdirSync, createReadStream, copyFileSync } from 'node:fs';
 import { createServer } from 'node:http';
-import { join, basename, extname, resolve, normalize, sep } from 'node:path';
+import { join, basename, extname, resolve, normalize, sep, dirname } from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { convertText, detectType, NOTES } from '../web/core/convert.js';
+import { networkInterfaces, homedir } from 'node:os';
+import { randomBytes } from 'node:crypto';
+import { convertText, detectType, noteFor, modesFor } from '../web/core/convert.js';
+import { DEVICES, BRANDS, findDevice } from '../web/core/devices.js';
+import { setLang, getLang } from '../web/core/i18n.js';
 
 const WEB = fileURLToPath(new URL('../web/', import.meta.url));
 const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url)));
+const BIN = 'inkready';
 
-const HELP = `Kindle Dönüştür ${pkg.version}
+// ---------- messages ----------
+const MSG = {
+  en: {
+    help: `InkReady ${pkg.version}: get any book ready for your e-reader
+
+Usage:
+  ${BIN} <file...> [options]         Convert books (EPUB, TXT, MD, HTML, DOCX, ODT, FB2)
+  ${BIN} ui [--lan]                  Open the web app locally (PDF, comics, everything)
+  ${BIN} inbox [file...]             Wi-Fi inbox: open the printed address on your e-reader
+  ${BIN} send --to <target> <file...> Email books (Send to Kindle, Send-to-PocketBook…)
+  ${BIN} devices                     List e-reader profiles
+  ${BIN} config                      Show the email settings file
+
+Options:
+  -d, --device <id|brand>   E-reader (default: kpw5). Kobo devices get KEPUB.
+  -o, --out <folder>        Output folder (default: ./inkready-out)
+  --lang <code>             Book language (default: en)
+  --title <text>            Book title (single file)
+  --author <text>           Author
+  --send <target>           Email the results right after converting
+  --lan                     With "ui": also start the Wi-Fi inbox on your network
+  --port <n>                UI port (default: 8787); inbox uses the next port
+  --dry-run                 With "send": show what would be sent, send nothing
+  --ui-lang <en|tr>         Language of these messages
+  -h, --help                This help`,
+    notFound: 'file not found',
+    useUi: 'use the web app for this: {bin} ui',
+    ready: '{n} file(s) ready in {dir}',
+    needUi: '{n} file(s) need the web app: {bin} ui',
+    uiReady: 'Web app ready: {url}',
+    stop: 'Press Ctrl+C to stop.',
+    openManually: 'Open the address above in your browser.',
+    portBusy: 'Port {port} is in use. Pick another with --port.',
+    inboxReady: 'Wi-Fi inbox: open this on your e-reader (same Wi-Fi):',
+    inboxDir: 'Serving books from {dir}',
+    inboxNoIp: 'No Wi-Fi address found. Is this device on Wi-Fi?',
+    inboxKindle: "Kindle's browser only downloads MOBI/AZW/TXT; for Kindle use email or Send to Kindle.",
+    inboxGot: 'Received {name}',
+    added: 'Added {name}',
+    devices: 'E-reader profiles (use the id with --device):',
+    cfgPath: 'Email settings file: {path}',
+    cfgMissing: 'It does not exist yet. Create it like this:',
+    cfgPass: 'Put the SMTP password in the INKREADY_SMTP_PASS environment variable (for Gmail, an app password).',
+    sendNoCfg: 'No email settings yet. Run: {bin} config',
+    sendNoTo: 'Say where to send: --to kindle, --to pocketbook or --to an@address',
+    sendBadTo: 'No address saved for "{to}". Add it under "to" in the settings file or pass an email address.',
+    sendNoPass: 'No SMTP password. Set INKREADY_SMTP_PASS.',
+    sendBatch: 'Email {i}/{n} to {to}: {files}',
+    sendDry: '(dry run, nothing sent)',
+    sendOk: 'Sent.',
+    sendTooBig: '{name} is {mb} MB, over the {limit} MB email limit; copy it over USB instead.',
+    sendKindle: 'Kindle: your sending address must be on the approved list in your Amazon account.',
+    badDevice: 'Unknown device "{q}". See: {bin} devices',
+    device: 'Device: {name}',
+  },
+  tr: {
+    help: `InkReady ${pkg.version}: her kitabı e-okuyucuna hazırlar
 
 Kullanım:
-  kindle-donustur <dosya...> [seçenekler]   Dosyaları Kindle biçimine çevirir
-  kindle-donustur arayuz [--port 8787]      Tarayıcı arayüzünü açar (PDF ve çizgi roman için)
+  ${BIN} <dosya...> [seçenekler]       Kitapları çevirir (EPUB, TXT, MD, HTML, DOCX, ODT, FB2)
+  ${BIN} ui [--lan]                    Web uygulamasını yerelde açar (PDF, çizgi roman, hepsi)
+  ${BIN} inbox [dosya...]              Wi-Fi kutusu: yazılan adresi e-okuyucunda aç
+  ${BIN} send --to <hedef> <dosya...>  Kitapları e-postayla gönderir (Send to Kindle, PocketBook…)
+  ${BIN} devices                       E-okuyucu profillerini listeler
+  ${BIN} config                        E-posta ayar dosyasını gösterir
 
 Seçenekler:
-  -o, --cikti <klasör>   Çıktı klasörü (varsayılan: ./kindle)
-  --dil <kod>            Kitap dili (varsayılan: tr)
-  --baslik <ad>          Kitap adını elle ver (tek dosyada)
-  --yazar <ad>           Yazar adını elle ver
-  --port <sayı>          Arayüz portu (varsayılan: 8787)
-  --ag                   Arayüzü yerel ağa da aç (aynı Wi-Fi'deki bilgisayardan erişim)
-  -h, --yardim           Bu yardımı gösterir
+  -d, --device <kimlik|marka>  E-okuyucu (varsayılan: kpw5). Kobo cihazlara KEPUB yapılır.
+  -o, --out <klasör>           Çıktı klasörü (varsayılan: ./inkready-out)
+  --lang <kod>                 Kitap dili (varsayılan: tr)
+  --title <metin>              Kitap adı (tek dosyada)
+  --author <metin>             Yazar
+  --send <hedef>               Çevirdikten hemen sonra e-postayla gönder
+  --lan                        "ui" ile birlikte Wi-Fi kutusunu da ağda açar
+  --port <sayı>                Arayüz portu (varsayılan: 8787); kutu bir sonrakini kullanır
+  --dry-run                    "send" ile: neyin gideceğini gösterir, göndermez
+  --ui-lang <en|tr>            Bu mesajların dili
+  -h, --help                   Bu yardım`,
+    notFound: 'dosya bulunamadı',
+    useUi: 'bunun için web uygulamasını kullan: {bin} ui',
+    ready: '{n} dosya hazır: {dir}',
+    needUi: '{n} dosya web uygulaması istiyor: {bin} ui',
+    uiReady: 'Web uygulaması hazır: {url}',
+    stop: 'Durdurmak için Ctrl+C.',
+    openManually: 'Yukarıdaki adresi tarayıcında aç.',
+    portBusy: 'Port {port} kullanımda. --port ile başka bir port seç.',
+    inboxReady: 'Wi-Fi kutusu: bunu e-okuyucunda aç (aynı Wi-Fi):',
+    inboxDir: 'Kitaplar şu klasörden sunuluyor: {dir}',
+    inboxNoIp: 'Wi-Fi adresi bulunamadı. Bu cihaz Wi-Fi\'a bağlı mı?',
+    inboxKindle: "Kindle'ın tarayıcısı yalnızca MOBI/AZW/TXT indirir; Kindle için e-posta ya da Send to Kindle kullan.",
+    inboxGot: 'Geldi: {name}',
+    added: 'Eklendi: {name}',
+    devices: 'E-okuyucu profilleri (--device ile kimliği kullan):',
+    cfgPath: 'E-posta ayar dosyası: {path}',
+    cfgMissing: 'Henüz yok. Şöyle oluştur:',
+    cfgPass: 'SMTP parolasını INKREADY_SMTP_PASS ortam değişkenine koy (Gmail için uygulama şifresi).',
+    sendNoCfg: 'Henüz e-posta ayarı yok. Çalıştır: {bin} config',
+    sendNoTo: 'Nereye gideceğini söyle: --to kindle, --to pocketbook ya da --to bir@adres',
+    sendBadTo: '"{to}" için kayıtlı adres yok. Ayar dosyasında "to" altına ekle ya da bir e-posta adresi ver.',
+    sendNoPass: 'SMTP parolası yok. INKREADY_SMTP_PASS değişkenini ayarla.',
+    sendBatch: 'E-posta {i}/{n} → {to}: {files}',
+    sendDry: '(deneme, hiçbir şey gönderilmedi)',
+    sendOk: 'Gönderildi.',
+    sendTooBig: '{name} {mb} MB, {limit} MB e-posta sınırının üstünde; USB ile kopyala.',
+    sendKindle: 'Kindle: gönderen adresin Amazon hesabındaki onaylı listede olmalı.',
+    badDevice: 'Bilinmeyen cihaz "{q}". Bak: {bin} devices',
+    device: 'Cihaz: {name}',
+  },
+};
+const say = (key, params = {}) => (MSG[getLang()][key] || MSG.en[key]).replace(/\{(\w+)\}/g, (m, k) => params[k] ?? (k === 'bin' ? BIN : m));
 
-Komutla çevrilenler: EPUB (onarım), TXT, MD, HTML, DOCX, FB2
-Arayüz gerektirenler: PDF, CBZ/ZIP, resimler`;
-
+// ---------- args ----------
 function parseArgs(argv) {
-  const opts = { files: [], out: 'kindle', lang: 'tr', port: 8787 };
+  const o = { files: [], out: 'inkready-out', port: 8787 };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     const next = () => argv[++i];
-    if (a === '-h' || a === '--help' || a === '--yardim') opts.help = true;
-    else if (a === '-o' || a === '--cikti' || a === '--out') opts.out = next();
-    else if (a === '--dil' || a === '--lang') opts.lang = next();
-    else if (a === '--baslik' || a === '--title') opts.title = next();
-    else if (a === '--yazar' || a === '--author') opts.author = next();
-    else if (a === '--port') opts.port = Number(next());
-    else if (a === '--ag' || a === '--lan') opts.lan = true;
-    else if (a === '-v' || a === '--version' || a === '--surum') opts.version = true;
-    else opts.files.push(a);
+    if (['-h', '--help', '--yardim'].includes(a)) o.help = true;
+    else if (['-o', '--out', '--cikti'].includes(a)) o.out = next();
+    else if (['-d', '--device', '--cihaz'].includes(a)) o.device = next();
+    else if (['--lang', '--dil'].includes(a)) o.lang = next();
+    else if (['--title', '--baslik'].includes(a)) o.title = next();
+    else if (['--author', '--yazar'].includes(a)) o.author = next();
+    else if (a === '--port') o.port = Number(next());
+    else if (['--lan', '--ag', '--wifi'].includes(a)) o.lan = true;
+    else if (['--to', '--send', '--gonder'].includes(a)) o.to = next();
+    else if (a === '--dry-run') o.dry = true;
+    else if (a === '--ui-lang') o.uiLang = next();
+    else if (['-v', '--version'].includes(a)) o.version = true;
+    else o.files.push(a);
   }
-  return opts;
+  return o;
 }
 
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json', '.json': 'application/json',
+  '.epub': 'application/epub+zip', '.pdf': 'application/pdf', '.cbz': 'application/vnd.comicbook+zip', '.cbr': 'application/vnd.comicbook-rar',
+  '.mobi': 'application/x-mobipocket-ebook', '.azw3': 'application/vnd.amazon.ebook', '.txt': 'text/plain; charset=utf-8',
+  '.fb2': 'application/x-fictionbook+xml', '.djvu': 'image/vnd.djvu', '.rtf': 'application/rtf', '.png': 'image/png',
 };
+const BOOK_EXT = new Set(['.epub', '.pdf', '.cbz', '.cbr', '.mobi', '.azw3', '.azw', '.txt', '.fb2', '.djvu', '.rtf', '.prc']);
 
 function openUrl(url) {
   const cmds = [['termux-open-url', [url]], ['xdg-open', [url]], ['open', [url]], ['cmd', ['/c', 'start', '', url]]];
@@ -64,63 +171,256 @@ function openUrl(url) {
   return false;
 }
 
-function serve(opts) {
-  const host = opts.lan ? '0.0.0.0' : '127.0.0.1';
+function lanAddress() {
+  const all = Object.values(networkInterfaces()).flat().filter((n) => n && n.family === 'IPv4' && !n.internal);
+  const score = (a) => (a.startsWith('192.168.') ? 0 : a.startsWith('10.') ? 1 : a.startsWith('172.') ? 2 : 3);
+  return all.map((n) => n.address).sort((a, b) => score(a) - score(b))[0] || null;
+}
+
+function safeName(name) {
+  const s = basename(String(name)).replace(/[\\/:*?"<>|\u0000-\u001f]+/g, '_').trim().slice(0, 180);
+  return s && !s.startsWith('.') ? s : `book-${Date.now()}`;
+}
+
+function contentDisposition(name) {
+  const ascii = name.normalize('NFKD').replace(/[^\x20-\x7e]/g, '').replace(/["\\]/g, '_') || 'book';
+  return `attachment; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(name)}`;
+}
+
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+// ---------- Wi-Fi inbox ----------
+// A tiny, e-ink friendly page served on the LAN. A random path token keeps
+// other people on the same network from guessing it.
+function startInbox(dir, port) {
+  mkdirSync(dir, { recursive: true });
+  const token = randomBytes(4).toString('hex').slice(0, 6);
+  const books = () => readdirSync(dir).filter((f) => BOOK_EXT.has(extname(f).toLowerCase()) || f.toLowerCase().endsWith('.kepub.epub'))
+    .map((f) => ({ f, st: statSync(join(dir, f)) })).filter((x) => x.st.isFile()).sort((a, b) => b.st.mtimeMs - a.st.mtimeMs);
   const server = createServer((req, res) => {
     let path;
     try { path = decodeURIComponent((req.url || '/').split(/[?#]/)[0]); } catch { path = '/'; }
-    if (path.endsWith('/')) path += 'index.html';
-    const file = normalize(join(WEB, path));
-    if (!file.startsWith(normalize(WEB)) || !existsSync(file) || !statSync(file).isFile()) {
-      res.writeHead(404); res.end('Bulunamadı'); return;
+    const prefix = `/${token}/`;
+    if (req.method !== 'GET' || !(path === prefix.slice(0, -1) || path.startsWith(prefix))) { res.writeHead(404); res.end(); return; }
+    const rest = path.slice(prefix.length);
+    if (rest === '' || path === prefix.slice(0, -1)) {
+      const list = books();
+      const html = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>InkReady</title>
+<style>body{font:20px/1.5 sans-serif;margin:16px;color:#000;background:#fff}a{display:block;padding:14px 8px;border-bottom:2px solid #000;color:#000;text-decoration:none}small{color:#333;font-size:15px}</style></head>
+<body><h1>${getLang() === 'tr' ? 'InkReady kutusu' : 'InkReady inbox'}</h1><p>${getLang() === 'tr' ? 'İndirmek için kitaba dokun.' : 'Tap a book to download it.'}</p>
+${list.length ? list.map(({ f, st }) => `<a href="${prefix}f/${encodeURIComponent(f)}">${esc(f)}<br><small>${st.size > 1048576 ? (st.size / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(st.size / 1024)) + " KB"}</small></a>`).join('') : `<p>${getLang() === 'tr' ? 'Henüz kitap yok.' : 'No books yet.'}</p>`}
+<p><a href="${prefix}">↻</a></p></body></html>`;
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+      res.end(html);
+      return;
     }
-    res.writeHead(200, { 'Content-Type': MIME[extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
-    createReadStream(file).pipe(res);
+    if (rest.startsWith('f/')) {
+      const name = rest.slice(2);
+      const file = join(dir, name);
+      if (name !== basename(name) || !existsSync(file) || !statSync(file).isFile()) { res.writeHead(404); res.end(); return; }
+      const ext = name.toLowerCase().endsWith('.kepub.epub') ? '.epub' : extname(name).toLowerCase();
+      res.writeHead(200, { 'Content-Type': MIME[ext] || 'application/octet-stream', 'Content-Length': statSync(file).size, 'Content-Disposition': contentDisposition(name) });
+      createReadStream(file).pipe(res);
+      return;
+    }
+    res.writeHead(404); res.end();
   });
-  server.listen(opts.port, host, () => {
-    const url = `http://127.0.0.1:${opts.port}/`;
-    console.log(`Arayüz hazır: ${url}`);
-    if (opts.lan) console.log('Yerel ağdan erişim açık: bu cihazın IP adresiyle aynı portu kullan.');
-    console.log('Durdurmak için Ctrl+C.');
-    if (!openUrl(url)) console.log('Tarayıcıda yukarıdaki adresi aç.');
-  });
-  server.on('error', (e) => {
-    console.error(e.code === 'EADDRINUSE' ? `Port ${opts.port} kullanımda. --port ile başka bir port seç.` : e.message);
-    process.exit(1);
+  return new Promise((ok) => {
+    server.on('error', (e) => { console.error(e.code === 'EADDRINUSE' ? say('portBusy', { port }) : e.message); process.exit(1); });
+    server.listen(port, '0.0.0.0', async () => {
+      const ip = lanAddress();
+      if (!ip) console.log(say('inboxNoIp'));
+      const url = `http://${ip || '127.0.0.1'}:${port}/${token}/`;
+      console.log(`\n${say('inboxReady')}\n  ${url}`);
+      try {
+        const qr = (await import('qrcode-terminal')).default;
+        qr.generate(url, { small: true }, (s) => console.log(s));
+      } catch { /* QR is optional */ }
+      console.log(say('inboxDir', { dir: resolve(dir) }));
+      console.log(say('inboxKindle'));
+      ok({ url, server });
+    });
   });
 }
 
-async function convertFiles(opts) {
-  mkdirSync(opts.out, { recursive: true });
-  let ok = 0;
+// ---------- local web app ----------
+async function serveUi(o) {
+  const dir = resolve(o.out);
+  const inbox = o.lan ? await startInbox(dir, o.port + 1) : null;
+  const allowedHosts = new Set([`127.0.0.1:${o.port}`, `localhost:${o.port}`]);
+  const server = createServer((req, res) => {
+    // Only answer requests addressed to this machine (guards against DNS rebinding).
+    if (!allowedHosts.has(req.headers.host || '')) { res.writeHead(403); res.end(); return; }
+    let path;
+    try { path = decodeURIComponent((req.url || '/').split(/[?#]/)[0]); } catch { path = '/'; }
+
+    if (path === '/api/info') {
+      res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+      res.end(JSON.stringify({ app: 'inkready', version: pkg.version, inbox: inbox?.url || null, dir }));
+      return;
+    }
+    if (path === '/api/inbox' && req.method === 'POST') {
+      // A custom header forces a CORS preflight, which we never approve, so other sites cannot post here.
+      const origin = req.headers.origin;
+      if (req.headers['x-inkready'] !== '1' || (origin && !allowedHosts.has(origin.replace(/^https?:\/\//, '')))) { res.writeHead(403); res.end(); return; }
+      const name = safeName(new URL(req.url, 'http://x').searchParams.get('name') || '');
+      const chunks = [];
+      let size = 0;
+      req.on('data', (c) => { size += c.length; if (size > 600 * 1048576) req.destroy(); else chunks.push(c); });
+      req.on('end', () => {
+        mkdirSync(dir, { recursive: true });
+        writeFileSync(join(dir, name), Buffer.concat(chunks));
+        console.log(say('inboxGot', { name }));
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ ok: true, name }));
+      });
+      return;
+    }
+    if (req.method !== 'GET') { res.writeHead(405); res.end(); return; }
+    if (path.endsWith('/')) path += 'index.html';
+    const file = normalize(join(WEB, path));
+    if (!file.startsWith(normalize(WEB)) || !existsSync(file) || !statSync(file).isFile()) { res.writeHead(404); res.end(); return; }
+    res.writeHead(200, { 'Content-Type': MIME[extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
+    createReadStream(file).pipe(res);
+  });
+  server.on('error', (e) => { console.error(e.code === 'EADDRINUSE' ? say('portBusy', { port: o.port }) : e.message); process.exit(1); });
+  server.listen(o.port, '127.0.0.1', () => {
+    const url = `http://127.0.0.1:${o.port}/`;
+    console.log(`\n${say('uiReady', { url })}`);
+    console.log(say('stop'));
+    if (!openUrl(url)) console.log(say('openManually'));
+  });
+}
+
+// ---------- convert ----------
+function resolveDevice(o) {
+  if (!o.device) return findDevice();
+  const d = findDevice(o.device);
+  if (!d) { console.error(say('badDevice', { q: o.device })); process.exit(1); }
+  return d;
+}
+
+async function convertFiles(o) {
+  const device = resolveDevice(o);
+  console.log(say('device', { name: device.name }));
+  mkdirSync(o.out, { recursive: true });
+  const made = [];
   let needUi = 0;
-  for (const f of opts.files) {
+  for (const f of o.files) {
     const name = basename(f);
-    if (!existsSync(f)) { console.log(`✗ ${name}: dosya bulunamadı`); continue; }
+    if (!existsSync(f)) { console.log(`✗ ${name}: ${say('notFound')}`); continue; }
     const bytes = new Uint8Array(readFileSync(f));
     const type = detectType(name, bytes);
     try {
-      const r = await convertText(type, bytes, name, { lang: opts.lang, title: opts.files.length === 1 ? opts.title : undefined, author: opts.author });
+      const mode = modesFor(type, device)[0]?.id;
+      const r = mode && !/^(pdf|comic)-/.test(mode)
+        ? await convertText(type, bytes, name, { lang: o.lang || (getLang() === 'tr' ? 'tr' : 'en'), device, title: o.files.length === 1 ? o.title : undefined, author: o.author }, mode)
+        : null;
       if (!r) {
-        if (['pdf', 'comic', 'zip', 'image'].includes(type)) { needUi++; console.log(`→ ${name}: ${type.toUpperCase()} için arayüzü kullan (kindle-donustur arayuz)`); }
-        else console.log(`✗ ${name}: ${NOTES[type] || NOTES.unknown}`);
+        if (['pdf', 'comic', 'zip', 'image'].includes(type)) { needUi++; console.log(`→ ${name}: ${say('useUi')}`); }
+        else console.log(`✗ ${name}: ${noteFor(type, device) || type}`);
         continue;
       }
-      const dest = join(opts.out, r.name);
+      const dest = join(o.out, r.name);
       writeFileSync(dest, r.bytes);
-      ok++;
+      made.push(dest);
       console.log(`✓ ${name} → ${dest} (${Math.max(1, Math.round(r.bytes.length / 1024))} KB)`);
       for (const n of r.notes || []) console.log(`    · ${n}`);
     } catch (e) {
       console.log(`✗ ${name}: ${e.message}`);
     }
   }
-  console.log(`\n${ok} dosya hazır: ${resolve(opts.out)}${sep}`);
-  if (needUi) console.log(`${needUi} dosya için: kindle-donustur arayuz`);
+  console.log(`\n${say('ready', { n: made.length, dir: resolve(o.out) + sep })}`);
+  if (needUi) console.log(say('needUi', { n: needUi }));
+  return made;
 }
 
-const opts = parseArgs(process.argv.slice(2));
-if (opts.help) console.log(HELP);
-else if (opts.version) console.log(pkg.version);
-else if (opts.files.length === 0 || ['arayuz', 'arayüz', 'ui', 'serve'].includes(opts.files[0])) serve(opts);
-else await convertFiles(opts);
+// ---------- email ----------
+const CONFIG = join(process.env.XDG_CONFIG_HOME || join(homedir(), '.config'), 'inkready', 'config.json');
+const EXAMPLE = {
+  smtp: { host: 'smtp.gmail.com', port: 465, secure: true, user: 'you@gmail.com' },
+  from: 'you@gmail.com',
+  to: { kindle: 'yourname@kindle.com', pocketbook: 'yourname@pbsync.com' },
+};
+const LIMITS = { kindle: { mb: 50, files: 25 } };
+
+function showConfig() {
+  console.log(say('cfgPath', { path: CONFIG }));
+  if (!existsSync(CONFIG)) {
+    console.log(say('cfgMissing'));
+    console.log(`  mkdir -p ${dirname(CONFIG)}`);
+    console.log(`  cat > ${CONFIG} <<'EOF'\n${JSON.stringify(EXAMPLE, null, 2)}\nEOF`);
+  } else {
+    const c = JSON.parse(readFileSync(CONFIG, 'utf8'));
+    if (c.smtp) delete c.smtp.pass;
+    console.log(JSON.stringify(c, null, 2));
+  }
+  console.log(say('cfgPass'));
+}
+
+async function sendFiles(o, files) {
+  if (!o.to) { console.error(say('sendNoTo')); process.exit(1); }
+  if (!existsSync(CONFIG)) { console.error(say('sendNoCfg')); process.exit(1); }
+  const cfg = JSON.parse(readFileSync(CONFIG, 'utf8'));
+  const key = o.to.toLowerCase();
+  const to = o.to.includes('@') ? o.to : cfg.to?.[key];
+  if (!to) { console.error(say('sendBadTo', { to: o.to })); process.exit(1); }
+  const kind = /@(free\.)?kindle\.com$/i.test(to) ? 'kindle' : key;
+  const limit = LIMITS[kind] || { mb: cfg.maxMB || 25, files: 20 };
+  const list = files.filter((f) => existsSync(f)).map((f) => ({ f, size: statSync(f).size }));
+
+  // Pack files into emails under the size/count limits.
+  const batches = [];
+  let cur = [];
+  let curSize = 0;
+  for (const it of list) {
+    if (it.size > limit.mb * 1048576) { console.log(`✗ ${say('sendTooBig', { name: basename(it.f), mb: (it.size / 1048576).toFixed(1), limit: limit.mb })}`); continue; }
+    if (cur.length && (cur.length >= limit.files || curSize + it.size > limit.mb * 1048576)) { batches.push(cur); cur = []; curSize = 0; }
+    cur.push(it);
+    curSize += it.size;
+  }
+  if (cur.length) batches.push(cur);
+  if (!batches.length) return;
+
+  const pass = process.env.INKREADY_SMTP_PASS || cfg.smtp?.pass;
+  if (!o.dry && !pass) { console.error(say('sendNoPass')); process.exit(1); }
+  const transport = o.dry ? null : (await import('nodemailer')).default.createTransport({ ...cfg.smtp, auth: { user: cfg.smtp?.user, pass } });
+  for (let i = 0; i < batches.length; i++) {
+    const b = batches[i];
+    console.log(say('sendBatch', { i: i + 1, n: batches.length, to, files: b.map((x) => basename(x.f)).join(', ') }));
+    if (o.dry) { console.log(`  ${say('sendDry')}`); continue; }
+    await transport.sendMail({
+      from: cfg.from || cfg.smtp?.user, to, subject: 'InkReady', text: 'Sent with InkReady.',
+      attachments: b.map((x) => ({ filename: basename(x.f), path: x.f })),
+    });
+    console.log(`  ${say('sendOk')}`);
+  }
+  if (kind === 'kindle') console.log(say('sendKindle'));
+}
+
+// ---------- main ----------
+const o = parseArgs(process.argv.slice(2));
+if (o.uiLang) setLang(o.uiLang);
+const [cmd, ...rest] = o.files;
+if (o.help) console.log(say('help'));
+else if (o.version) console.log(pkg.version);
+else if (!cmd || ['ui', 'arayuz', 'arayüz', 'serve'].includes(cmd)) await serveUi(o);
+else if (['inbox', 'kutu'].includes(cmd)) {
+  mkdirSync(o.out, { recursive: true });
+  for (const f of rest) if (existsSync(f)) { copyFileSync(f, join(o.out, safeName(f))); console.log(say('added', { name: basename(f) })); }
+  await startInbox(o.out, o.port + 1);
+  console.log(say('stop'));
+} else if (['send', 'gonder', 'gönder'].includes(cmd)) await sendFiles(o, rest);
+else if (['devices', 'cihazlar'].includes(cmd)) {
+  console.log(say('devices'));
+  for (const [brand, b] of Object.entries(BRANDS)) {
+    const list = DEVICES.filter((d) => d.brand === brand);
+    if (!list.length) continue;
+    console.log(`\n${b.name}`);
+    for (const d of list) console.log(`  ${d.id.padEnd(16)} ${d.name}  ${d.w}×${d.h}`);
+  }
+} else if (['config', 'ayar'].includes(cmd)) showConfig();
+else {
+  const made = await convertFiles(o);
+  if (o.to && made.length) await sendFiles(o, made);
+}

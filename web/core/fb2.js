@@ -3,6 +3,7 @@ import { buildEpub } from './epub-build.js';
 import { base64ToBytes } from './images.js';
 import { decodeText, escapeXml, baseName, getDOMParser } from './util.js';
 import { unzip } from './zip.js';
+import { t, AppError } from './i18n.js';
 
 function localName(n) { return (n.localName || n.nodeName || '').replace(/^.*:/, ''); }
 function children(n, name) {
@@ -26,7 +27,7 @@ export async function fb2ToEpub(bytes, name, opts = {}) {
   if (bytes[0] === 0x50 && bytes[1] === 0x4b) {
     const files = unzip(bytes);
     const key = Object.keys(files).find((k) => k.toLowerCase().endsWith('.fb2'));
-    if (!key) throw new Error('ZIP içinde .fb2 dosyası bulunamadı.');
+    if (!key) throw new AppError('err.noFb2');
     bytes = files[key];
   }
   const { DOMParser } = await getDOMParser();
@@ -99,7 +100,7 @@ export async function fb2ToEpub(bytes, name, opts = {}) {
   const chapters = [];
   const walk = (section, depth) => {
     const sub = children(section, 'section');
-    const ttl = text(first(section, 'title')) || `Bölüm ${chapters.length + 1}`;
+    const ttl = text(first(section, 'title')) || t('book.chapter', { n: chapters.length + 1 });
     if (sub.length && depth < 2) {
       const own = children(section).filter((c) => !['section', 'title'].includes(localName(c)));
       if (own.length) chapters.push({ title: ttl, html: blockNodes(own), raw: true });
@@ -115,7 +116,7 @@ export async function fb2ToEpub(bytes, name, opts = {}) {
   for (const body of bodies) {
     const isNotes = body.getAttribute('name') === 'notes';
     if (isNotes) {
-      chapters.push({ title: 'Notlar', html: children(body, 'section').map((s) => `<div>${block(s)}</div>`).join(''), raw: true });
+      chapters.push({ title: t('book.notes'), html: children(body, 'section').map((s) => `<div>${block(s)}</div>`).join(''), raw: true });
       continue;
     }
     const secs = children(body, 'section');
