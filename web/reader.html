@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>InkReady for e-readers</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<!-- Simple page for e-reader browsers (Kobo, PocketBook InkPad, Kindle, tolino...):
+     no modules, no frameworks, black on white, big tap targets. ES5 only. -->
+<style>
+  body { margin: 0; padding: 16px 18px 40px; font-family: Georgia, "Times New Roman", serif; font-size: 22px; line-height: 1.45; color: #000; background: #fff; }
+  h1 { font-size: 30px; margin: 4px 0 6px; }
+  h2 { font-size: 24px; margin: 26px 0 8px; border-bottom: 2px solid #000; padding-bottom: 4px; }
+  p { margin: 8px 0; }
+  .lead { font-size: 20px; }
+  input { font: inherit; font-size: 22px; width: 100%; box-sizing: border-box; padding: 12px; border: 3px solid #000; background: #fff; color: #000; }
+  .btn { display: block; box-sizing: border-box; width: 100%; margin: 10px 0; padding: 14px; font: inherit; font-size: 22px; font-weight: bold; text-align: center; text-decoration: none; color: #fff; background: #000; border: 3px solid #000; }
+  .btn.alt { color: #000; background: #fff; }
+  ol, ul { padding-left: 28px; margin: 8px 0; }
+  li { margin: 8px 0; }
+  code { font-family: "Courier New", monospace; font-size: 20px; font-weight: bold; }
+  .tip { border: 3px solid #000; padding: 10px 12px; margin: 14px 0; }
+  .lang { float: right; font-size: 18px; color: #000; }
+  .small { font-size: 18px; }
+  #err { font-weight: bold; }
+</style>
+</head>
+<body>
+<a class="lang" id="langLink" href="#"></a>
+<h1>InkReady</h1>
+<p class="lead" id="t_lead"></p>
+
+<h2 id="t_getTitle"></h2>
+<p id="t_getText"></p>
+<form id="go" action="#">
+  <input id="addr" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="192.168.1.20:8788/a1b2c3">
+  <p id="err"></p>
+  <button class="btn" type="submit" id="t_open"></button>
+</form>
+<a class="btn alt" id="last" href="#" style="display:none"></a>
+
+<div class="tip" id="tip" style="display:none"></div>
+
+<h2 id="t_howTitle"></h2>
+<ol>
+  <li id="t_step1"></li>
+  <li id="t_step2"></li>
+  <li id="t_step3"></li>
+</ol>
+
+<h2 id="t_otherTitle"></h2>
+<ul>
+  <li id="t_other1"></li>
+  <li id="t_other2"></li>
+  <li id="t_other3"></li>
+</ul>
+
+<a class="btn alt" id="t_full" href="index.html?full=1"></a>
+<p class="small" id="t_privacy"></p>
+
+<script>
+(function () {
+  var T = {
+    en: {
+      lead: 'Get converted books onto this e-reader. Converting happens on your phone or computer; this page picks the result up over Wi-Fi.',
+      getTitle: 'Get a book from your phone or computer',
+      getText: 'Type the Wi-Fi inbox address shown by InkReady (it looks like 192.168.1.20:8788/a1b2c3), then tap a book to download it.',
+      open: 'Open inbox',
+      last: 'Open last inbox: ',
+      bad: 'That does not look like an inbox address. Check the numbers shown by InkReady.',
+      howTitle: 'How it works',
+      step1: 'On your phone or computer, open InkReady (tolgakurtuluss.github.io/inkready), pick this e-reader and convert your files.',
+      step2: 'On a computer or phone with Node.js, run <code>npx github:tolgakurtuluss/inkready ui --lan</code>. It opens InkReady and prints the inbox address and a QR code. Convert there and tap "Send to Wi-Fi inbox".',
+      step3: 'Type the address above on this e-reader and tap a book. Both devices must be on the same Wi-Fi.',
+      otherTitle: 'Other ways',
+      other1: 'Kindle: email the file to your Send-to-Kindle address or upload it at amazon.com/sendtokindle.',
+      other2: 'PocketBook: email it to your name@pbsync.com address (Send-to-PocketBook).',
+      other3: 'Any reader: copy the file over USB.',
+      full: 'Try the full app anyway',
+      privacy: 'InkReady never uploads your books. The inbox only works on your own network while it runs.',
+      kindle: 'Kindle browser: it only downloads MOBI, AZW, PRC and TXT files. For EPUB and PDF, use email or Send to Kindle instead of the inbox.',
+      kobo: 'Kobo: books you download here go straight into your library. Pick a Kobo in InkReady to get KEPUB files.',
+      pocketbook: 'PocketBook: downloaded books appear in your library. Send-to-PocketBook by email also works without a computer.',
+      tolino: 'tolino: if the download does not start, upload the book in the tolino webreader and sync instead.',
+      other: 'Türkçe'
+    },
+    tr: {
+      lead: 'Dönüştürülmüş kitapları bu e-okuyucuya al. Dönüştürme telefonunda ya da bilgisayarında yapılır; bu sayfa sonucu Wi-Fi üzerinden alır.',
+      getTitle: 'Telefonundan ya da bilgisayarından kitap al',
+      getText: 'InkReady\'nin gösterdiği Wi-Fi kutusu adresini yaz (192.168.1.20:8788/a1b2c3 gibi), sonra indirmek için kitaba dokun.',
+      open: 'Kutuyu aç',
+      last: 'Son kutuyu aç: ',
+      bad: 'Bu bir kutu adresine benzemiyor. InkReady\'nin gösterdiği numaraları kontrol et.',
+      howTitle: 'Nasıl çalışır',
+      step1: 'Telefonunda ya da bilgisayarında InkReady\'yi aç (tolgakurtuluss.github.io/inkready), bu e-okuyucuyu seç ve dosyalarını dönüştür.',
+      step2: 'Node.js olan bir bilgisayarda ya da telefonda <code>npx github:tolgakurtuluss/inkready ui --lan</code> çalıştır. InkReady açılır ve kutu adresiyle QR kodu yazılır. Orada dönüştür ve "Wi-Fi kutusuna gönder"e dokun.',
+      step3: 'Adresi bu e-okuyucuda yukarıya yaz ve kitaba dokun. İki cihaz da aynı Wi-Fi\'da olmalı.',
+      otherTitle: 'Diğer yollar',
+      other1: 'Kindle: dosyayı Send to Kindle adresine e-postayla gönder ya da amazon.com/sendtokindle adresinden yükle.',
+      other2: 'PocketBook: dosyayı isim@pbsync.com adresine e-postayla gönder (Send-to-PocketBook).',
+      other3: 'Her okuyucu: dosyayı USB ile kopyala.',
+      full: 'Yine de tam uygulamayı dene',
+      privacy: 'InkReady kitaplarını hiçbir yere yüklemez. Kutu yalnızca kendi ağında ve açıkken çalışır.',
+      kindle: 'Kindle tarayıcısı yalnızca MOBI, AZW, PRC ve TXT indirir. EPUB ve PDF için kutu yerine e-posta ya da Send to Kindle kullan.',
+      kobo: 'Kobo: buradan indirdiğin kitaplar doğrudan kitaplığına gider. KEPUB almak için InkReady\'de bir Kobo seç.',
+      pocketbook: 'PocketBook: indirilen kitaplar kitaplığında görünür. E-postayla Send-to-PocketBook da bilgisayarsız çalışır.',
+      tolino: 'tolino: indirme başlamazsa kitabı tolino webreader\'a yükleyip eşitle.',
+      other: 'English'
+    }
+  };
+  function store(k, v) { try { if (v === undefined) return window.localStorage.getItem(k); window.localStorage.setItem(k, v); } catch (e) { return null; } return null; }
+  function $(id) { return document.getElementById(id); }
+  var lang = store('uiLang') === 'tr' ? 'tr' : 'en';
+  var ua = navigator.userAgent || '';
+  var kind = /Kindle/i.test(ua) ? 'kindle' : /Kobo/i.test(ua) ? 'kobo' : /PocketBook|Ink ?Pad/i.test(ua) ? 'pocketbook' : /tolino/i.test(ua) ? 'tolino' : '';
+
+  function render() {
+    var d = T[lang], k;
+    var ids = ['lead', 'getTitle', 'getText', 'open', 'howTitle', 'step1', 'step2', 'step3', 'otherTitle', 'other1', 'other2', 'other3', 'full', 'privacy'];
+    for (var i = 0; i < ids.length; i++) { k = ids[i]; $('t_' + k).innerHTML = d[k]; }
+    $('langLink').innerHTML = d.other;
+    document.documentElement.lang = lang;
+    var tip = $('tip');
+    if (kind) { tip.innerHTML = d[kind]; tip.style.display = 'block'; } else tip.style.display = 'none';
+    var last = store('inboxAddr');
+    if (last) { $('last').innerHTML = d.last + last; $('last').href = last; $('last').style.display = 'block'; }
+  }
+
+  // Accepts "192.168.1.20:8788/a1b2c3", "http://...", or a host name; keeps it on http (local network).
+  function normalize(v) {
+    v = (v || '').replace(/^\s+|\s+$/g, '').replace(/\s+/g, '');
+    if (!v) return '';
+    if (!/^https?:\/\//i.test(v)) v = 'http://' + v;
+    if (!/^https?:\/\/[A-Za-z0-9.\-\[\]:]+(:\d+)?(\/[A-Za-z0-9\-_\/]*)?$/.test(v)) return '';
+    if (!/\/$/.test(v)) v += '/';
+    return v;
+  }
+
+  $('go').onsubmit = function () {
+    var url = normalize($('addr').value);
+    if (!url) { $('err').innerHTML = T[lang].bad; return false; }
+    store('inboxAddr', url);
+    location.href = url;
+    return false;
+  };
+  $('langLink').onclick = function () { lang = lang === 'en' ? 'tr' : 'en'; store('uiLang', lang); render(); return false; };
+  render();
+})();
+</script>
+</body>
+</html>

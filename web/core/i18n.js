@@ -1,9 +1,38 @@
 // Tiny i18n layer shared by the web UI, the core converters and the CLI.
-// Default language: Turkish if the browser/terminal says so, English otherwise.
+// Default language: English. Turkish when chosen in the UI, with --lang tr or INKREADY_LANG=tr.
 
 const EN = {
   'app.name': 'InkReady',
   'app.tagline': 'Make any book or document ready for your e-reader: Kindle, Kobo, PocketBook, tolino, Boox, reMarkable and more. Everything runs in your browser; your files never leave your device.',
+
+
+  // app shell, PWA, steps
+  'step.device': 'Pick your e-reader',
+  'step.files': 'Add books and documents',
+  'step.send': 'Get them onto your reader',
+  'dev.screen': '{w} × {h} px',
+  'dev.bw': 'black and white',
+  'dev.colorScreen': 'color screen',
+  'dev.best': 'Books become {fmt}',
+  'dev.comics': 'comics become {fmt}',
+  'act.install': 'Install app',
+  'act.eink': 'E-ink mode',
+  'act.update': 'Update',
+  'act.dismiss': 'Close',
+  'act.saveFile': 'Save',
+  'act.chooseFiles': 'Choose files',
+  'pwa.updateReady': 'A new version of InkReady is ready.',
+  'pwa.iosInstall': 'To install on iPhone or iPad: tap Share, then Add to Home Screen.',
+  'pwa.offline': 'You are offline. InkReady keeps working; converting needs no internet.',
+  'pwa.installed': 'InkReady is installed. It works offline and appears in your share menu on Android.',
+  'native.saved': 'Saved to {path}',
+  'native.saveFailed': 'Could not save the file, opening the share menu instead.',
+  'eink.detected': 'This looks like an e-reader browser. The simple e-reader page works better here.',
+  'eink.open': 'Open e-reader page',
+  'footer.reader': 'E-reader page',
+  'footer.version': 'Version {v}',
+  'list.count': '{n} files',
+  'list.ready': '{done} of {n} ready',
 
   // settings
   'set.device': 'Your e-reader',
@@ -175,6 +204,32 @@ const EN = {
 };
 
 const TR = {
+  'step.device': 'E-okuyucunu seç',
+  'step.files': 'Kitap ve belgelerini ekle',
+  'step.send': 'Okuyucuna aktar',
+  'dev.screen': '{w} × {h} px',
+  'dev.bw': 'siyah-beyaz',
+  'dev.colorScreen': 'renkli ekran',
+  'dev.best': 'Kitaplar {fmt} olur',
+  'dev.comics': 'çizgi romanlar {fmt} olur',
+  'act.install': 'Uygulamayı kur',
+  'act.eink': 'E-ink modu',
+  'act.update': 'Güncelle',
+  'act.dismiss': 'Kapat',
+  'act.saveFile': 'Kaydet',
+  'act.chooseFiles': 'Dosya seç',
+  'pwa.updateReady': 'InkReady\'nin yeni sürümü hazır.',
+  'pwa.iosInstall': 'iPhone ya da iPad\'e kurmak için: Paylaş\'a, sonra Ana Ekrana Ekle\'ye dokun.',
+  'pwa.offline': 'Çevrimdışısın. InkReady çalışmaya devam eder; dönüştürmek için internet gerekmez.',
+  'pwa.installed': 'InkReady kurulu. Çevrimdışı çalışır ve Android\'de paylaş menüsünde görünür.',
+  'native.saved': '{path} konumuna kaydedildi',
+  'native.saveFailed': 'Dosya kaydedilemedi, onun yerine paylaş menüsü açılıyor.',
+  'eink.detected': 'Bu bir e-okuyucu tarayıcısı gibi görünüyor. Burada sade e-okuyucu sayfası daha iyi çalışır.',
+  'eink.open': 'E-okuyucu sayfasını aç',
+  'footer.reader': 'E-okuyucu sayfası',
+  'footer.version': 'Sürüm {v}',
+  'list.count': '{n} dosya',
+  'list.ready': '{n} dosyadan {done} tanesi hazır',
   'app.tagline': 'Kitap ve belgelerini e-okuyucuna hazırlar: Kindle, Kobo, PocketBook, tolino, Boox, reMarkable ve diğerleri. Her şey tarayıcında olur, dosyaların cihazından çıkmaz.',
   'set.device': 'E-okuyucun',
   'set.bookLang': 'Kitap dili',
@@ -328,10 +383,8 @@ export const UI_LANGS = [['en', 'English'], ['tr', 'Türkçe']];
 
 function detect() {
   try {
-    const nav = globalThis.navigator?.language;
     const env = globalThis.process?.env;
-    const l = nav || env?.INKREADY_LANG || env?.LC_ALL || env?.LC_MESSAGES || env?.LANG || '';
-    return /^tr/i.test(l) ? 'tr' : 'en';
+    return /^tr/i.test(env?.INKREADY_LANG || '') ? 'tr' : 'en';
   } catch {
     return 'en';
   }

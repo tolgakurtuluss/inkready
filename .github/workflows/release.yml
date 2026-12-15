@@ -1,0 +1,143 @@
+name: Release
+
+# Builds the Android APK, the offline web app ZIP and the npm package.
+# Push a tag like v0.3.0 to publish them as a GitHub Release.
+# Run it by hand (Actions → Release → Run workflow) to only build and download the files.
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm test
+      - run: npm run test:pdf
+      - run: npm run test:ui
+
+  web:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Version
+        id: v
+        run: echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+      - name: Offline web app ZIP
+        run: |
+          sed -i "s/__BUILD__/${GITHUB_SHA::7}/" web/sw.js
+          mkdir -p dist
+          (cd web && zip -qr "../dist/InkReady-web-${{ steps.v.outputs.version }}.zip" .)
+      - name: npm package
+        run: |
+          npm ci
+          npm pack --pack-destination dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web
+          path: dist/*
+
+  android:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: android-actions/setup-android@v3
+      - name: Version
+        id: v
+        run: echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+      - name: Copy the web app into the Android project
+        working-directory: android-app
+        run: |
+          npm ci
+          npx cap sync android
+          node copy-core.mjs
+      - name: Signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          ks="$RUNNER_TEMP/inkready.jks"
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$ks"
+            echo "INKREADY_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+            echo "INKREADY_KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
+            echo "INKREADY_KEY_PASSWORD=${KEY_PASSWORD:-$KEYSTORE_PASSWORD}" >> "$GITHUB_ENV"
+            echo "SIGNING=permanent" >> "$GITHUB_ENV"
+          else
+            # No key in the repository secrets yet: sign with a one-off key so the APK installs.
+            pw="$(openssl rand -hex 16)"
+            echo "::add-mask::$pw"
+            keytool -genkeypair -keystore "$ks" -storepass "$pw" -keypass "$pw" -alias inkready \
+              -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=InkReady" -noprompt
+            echo "INKREADY_KEYSTORE_PASSWORD=$pw" >> "$GITHUB_ENV"
+            echo "INKREADY_KEY_ALIAS=inkready" >> "$GITHUB_ENV"
+            echo "INKREADY_KEY_PASSWORD=$pw" >> "$GITHUB_ENV"
+            echo "SIGNING=temporary" >> "$GITHUB_ENV"
+            echo "::warning::No ANDROID_KEYSTORE_BASE64 secret: the APK is signed with a temporary key. See docs/ANDROID.md."
+          fi
+          echo "INKREADY_KEYSTORE=$ks" >> "$GITHUB_ENV"
+      - name: Build APK
+        working-directory: android-app/android
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleRelease
+          mkdir -p "$GITHUB_WORKSPACE/dist"
+          cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/dist/InkReady-${{ steps.v.outputs.version }}.apk"
+          echo "$SIGNING" > "$GITHUB_WORKSPACE/dist/signing.txt"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: dist/*
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [web, android]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          signing="$(cat dist/signing.txt)"; rm dist/signing.txt
+          {
+            echo "## InkReady ${TAG}"
+            echo
+            echo "- **Android:** download the \`.apk\` and open it (allow installs from your browser or file manager once)."
+            echo "- **Windows, macOS, Linux, ChromeOS, iPhone/iPad:** open https://tolgakurtuluss.github.io/inkready/ and choose *Install app* (Safari: Share → Add to Home Screen)."
+            echo "- **Command line (Node.js 20+):** \`npm install -g github:tolgakurtuluss/inkready#${TAG}\` or install the \`.tgz\` below."
+            echo "- **Self-hosting / offline:** unzip \`InkReady-web-*.zip\` on any static web server."
+            if [ "$signing" = "temporary" ]; then
+              echo
+              echo "> The APK in this release is signed with a temporary key. A later release signed with a different key cannot update it in place: uninstall first. See docs/ANDROID.md to set a permanent key."
+            fi
+          } > notes.md
+          gh release create "$TAG" dist/* --title "InkReady ${TAG}" --notes-file notes.md --generate-notes

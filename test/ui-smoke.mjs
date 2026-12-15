@@ -21,7 +21,13 @@ const $ = (s) => document.querySelector(s);
 const fail = (m) => { console.log('✗', m); process.exitCode = 1; };
 
 if ($('h1').textContent !== 'InkReady') fail('title');
-if (!/E-okuyucun/.test($('label span').textContent)) fail('Turkish UI not applied: ' + $('label span').textContent);
+if (!/Your e-reader/.test($('label span').textContent)) fail('English should be the default: ' + $('label span').textContent);
+if (!/Books become KEPUB|Books become EPUB/.test($('#deviceInfo').textContent)) fail('device summary: ' + $('#deviceInfo').textContent);
+if (!/Version 0\./.test($('#version').textContent)) fail('version in footer');
+// Switch to Turkish for the rest of the run.
+$('#uiLang').value = 'tr';
+$('#uiLang').dispatchEvent(new window.Event('change'));
+if (!/E-okuyucun/.test($('label span').textContent)) fail('Turkish switch: ' + $('label span').textContent);
 const groups = [...document.querySelectorAll('#device optgroup')].map((g) => g.label);
 console.log('device groups:', groups.join(' | '));
 if (groups.length < 7) fail('device groups');
@@ -30,7 +36,8 @@ if (groups.length < 7) fail('device groups');
 const sel = $('#device');
 sel.value = 'kobo-libra';
 sel.dispatchEvent(new window.Event('change'));
-if (!/Kobo/.test($('#sendHelp h2').textContent)) fail('send help not updated');
+if (!/Kobo/.test($('#sendHelp h3').textContent)) fail('send help not updated');
+if (!/KEPUB/.test($('#deviceInfo').textContent)) fail('device summary not updated for Kobo');
 const fx = (n) => new window.File([readFileSync(new URL(`./fixtures/${n}`, import.meta.url))], n);
 const input = $('#file');
 Object.defineProperty(input, 'files', { value: [fx('turkce-1254.txt'), fx('bozuk.epub'), fx('belge.odt'), new window.File([new Uint8Array(70)], 'kitap.mobi')], configurable: true });
@@ -46,6 +53,11 @@ console.log(after.join('\n'));
 if (!after[0].includes('.kepub.epub') || !after[1].includes('.kepub.epub')) fail('kepub outputs');
 if (!/Paylaş/.test(after[0])) fail('share button');
 if (!/MOBI/.test(after[3])) fail('mobi note');
+if (!/4 dosyadan 4 tanesi hazır/.test($('#listCount').textContent)) fail('list count: ' + $('#listCount').textContent);
+if (!document.querySelector('.item.done .badge')) fail('badge / done state');
+// E-ink toggle.
+$('#einkBtn').click();
+if (!document.documentElement.classList.contains('eink') || localStorage.getItem('eink') !== '1') fail('e-ink toggle');
 
 // Switch UI language.
 $('#uiLang').value = 'en';

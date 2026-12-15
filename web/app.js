@@ -3,14 +3,26 @@ import { detectType, baseName, safeFileName } from './core/util.js';
 import { convertText, modesFor, noteFor, toKepubResult } from './core/convert.js';
 import { zipFiles } from './core/zip.js';
 import { t, setLang, getLang, UI_LANGS } from './core/i18n.js';
+import { VERSION } from './core/version.js';
 
 const $ = (id) => document.getElementById(id);
 const items = [];
 let nextId = 1;
 let inbox = null; // set when served by `inkready ui --lan`
 
+// Inside the Android app (Capacitor) files are saved and shared through native plugins.
+const native = globalThis.Capacitor?.isNativePlatform?.() ? globalThis.Capacitor : null;
+let nativePlugins = null;
+async function plugins() {
+  if (!nativePlugins) {
+    const { registerPlugin } = await import('./vendor/capacitor-core.mjs');
+    nativePlugins = { Filesystem: registerPlugin('Filesystem'), Share: registerPlugin('Share') };
+  }
+  return nativePlugins;
+}
+
 // ---------- language ----------
-setLang(localStorage.getItem('uiLang') || getLang());
+setLang(localStorage.getItem('uiLang') || 'en');
 for (const [code, name] of UI_LANGS) $('uiLang').add(new Option(name, code));
 $('uiLang').value = getLang();
 $('uiLang').onchange = () => {
@@ -22,7 +34,10 @@ $('uiLang').onchange = () => {
 function applyI18n() {
   document.documentElement.lang = getLang();
   for (const el of document.querySelectorAll('[data-i18n]')) el.textContent = t(el.dataset.i18n);
+  for (const el of document.querySelectorAll('[data-i18n-title]')) { el.title = t(el.dataset.i18nTitle); el.setAttribute('aria-label', el.title); }
+  $('version').textContent = t('footer.version', { v: VERSION });
   fillDevices();
+  renderDeviceInfo();
   renderSendHelp();
   renderInbox();
   for (const it of items) it.modes = modesFor(it.type, device());
@@ -62,6 +77,7 @@ function onDeviceChange() {
   localStorage.setItem('custom', JSON.stringify(custom()));
   $('customBox').hidden = deviceSel.value !== 'custom';
   if (deviceSel.value === 'custom') $('advanced').open = true;
+  renderDeviceInfo();
   for (const it of items) {
     it.modes = modesFor(it.type, device());
     if (!it.modes.some((m) => m.id === it.mode)) it.mode = it.modes[0]?.id;
@@ -84,12 +100,26 @@ const settings = () => ({
   uniform: $('uniform').checked,
 });
 
+// ---------- device summary ----------
+const FMT = { epub: 'EPUB', kepub: 'KEPUB', pdf: 'PDF', cbz: 'CBZ' };
+function renderDeviceInfo() {
+  const d = device();
+  const b = brandOf(d);
+  const box = $('deviceInfo');
+  box.innerHTML = '';
+  const chip = (text, strong) => { const c = document.createElement('span'); c.className = `chip${strong ? ' strong' : ''}`; c.textContent = text; box.append(c); };
+  chip(t('dev.best', { fmt: FMT[b.ebook] || 'EPUB' }), true);
+  chip(t('dev.comics', { fmt: FMT[b.comic] || 'PDF' }));
+  chip(t('dev.screen', { w: d.w, h: d.h }));
+  chip(d.color ? t('dev.colorScreen') : t('dev.bw'));
+}
+
 // ---------- send help ----------
 function renderSendHelp() {
   const b = brandOf(device());
   const box = $('sendHelp');
   box.innerHTML = '';
-  const h = document.createElement('h2');
+  const h = document.createElement('h3');
   h.textContent = t('send.title', { brand: deviceSel.value === 'custom' ? t('dev.custom') : b.name });
   const ul = document.createElement('ul');
   for (const [kind, key, url] of b.send) {
@@ -118,7 +148,7 @@ function renderSendHelp() {
 
 // ---------- Wi-Fi inbox (local CLI only) ----------
 async function detectInbox() {
-  if (!/^(127\.0\.0\.1|localhost)$/.test(location.hostname)) return;
+  if (native || !/^(127\.0\.0\.1|localhost)$/.test(location.hostname)) return;
   try {
     const r = await fetch('/api/info', { cache: 'no-store' });
     const info = await r.json();
@@ -255,27 +285,69 @@ async function convert(item) {
 const MIME = { epub: 'application/epub+zip', pdf: 'application/pdf', cbz: 'application/vnd.comicbook+zip', txt: 'text/plain' };
 const mimeOf = (name) => MIME[name.split('.').pop().toLowerCase()] || 'application/octet-stream';
 const asFile = (r) => new File([r.bytes], r.name, { type: mimeOf(r.name) });
-const canShare = (files) => { try { return !!navigator.canShare?.({ files }); } catch { return false; } };
+const canShare = (files) => { if (native) return true; try { return !!navigator.canShare?.({ files }); } catch { return false; } };
 
-async function share(files) {
-  try {
-    await navigator.share({ files });
-  } catch (e) {
-    if (e.name !== 'AbortError') alert(t('st.shareNo'));
+function toBase64(bytes) {
+  let s = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+
+// Native: write to the app cache and open the Android share sheet.
+async function nativeShare(results) {
+  const { Filesystem, Share } = await plugins();
+  const uris = [];
+  for (const r of results) {
+    const w = await Filesystem.writeFile({ path: `share/${r.name}`, data: toBase64(r.bytes), directory: 'CACHE', recursive: true });
+    uris.push(w.uri);
   }
+  await Share.share({ title: results.length === 1 ? results[0].name : 'InkReady', files: uris, dialogTitle: t('act.share') });
+}
+
+// Native: save into Documents/InkReady; fall back to the share sheet.
+async function nativeSave(r) {
+  try {
+    const { Filesystem } = await plugins();
+    await Filesystem.writeFile({ path: `InkReady/${r.name}`, data: toBase64(r.bytes), directory: 'DOCUMENTS', recursive: true });
+    toast(t('native.saved', { path: `Documents/InkReady/${r.name}` }));
+  } catch (e) {
+    console.error(e);
+    toast(t('native.saveFailed'));
+    await nativeShare([r]).catch(() => {});
+  }
+}
+
+async function share(files, results) {
+  try {
+    if (native) await nativeShare(results);
+    else await navigator.share({ files });
+  } catch (e) {
+    if (e.name !== 'AbortError' && !/cancel/i.test(e.message || '')) toast(t('st.shareNo'));
+  }
+}
+
+let toastTimer;
+function toast(msg) {
+  const el = $('toast');
+  el.textContent = msg;
+  el.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.hidden = true; }, 4000);
 }
 
 $('convertAll').onclick = async () => {
   for (const item of items) if (!item.result && item.mode) await convert(item);
 };
-$('shareAll').onclick = () => share(items.filter((i) => i.result).map((i) => asFile(i.result)));
+$('shareAll').onclick = () => { const done = items.filter((i) => i.result); share(done.map((i) => asFile(i.result)), done.map((i) => i.result)); };
 $('inboxAll').onclick = async () => {
   for (const it of items) if (it.result && !it.inboxed) await sendToInbox(it).catch((e) => { it.status = e.message; it.statusClass = 'err'; renderItem(it); });
 };
 $('zipAll').onclick = () => {
   const files = {};
   for (const it of items) if (it.result) files[uniqueName(files, it.result.name)] = it.result.bytes;
-  download(new Blob([zipFiles(files)], { type: 'application/zip' }), 'inkready.zip');
+  const bytes = zipFiles(files);
+  if (native) nativeSave({ name: 'inkready.zip', bytes });
+  else download(new Blob([bytes], { type: 'application/zip' }), 'inkready.zip');
 };
 $('clear').onclick = () => {
   for (const it of items) if (it.url) URL.revokeObjectURL(it.url);
@@ -320,13 +392,17 @@ function renderItem(item) {
   el.innerHTML = '';
   const top = document.createElement('div');
   top.className = 'top';
+  el.classList.toggle('done', !!item.result);
+  const badge = document.createElement('span');
+  badge.className = `badge t-${item.type}`;
+  badge.textContent = item.type === 'image' ? 'IMG' : item.type.toUpperCase().slice(0, 5);
   const nm = document.createElement('span');
   nm.className = 'name';
   nm.textContent = item.name;
   const meta = document.createElement('span');
   meta.className = 'meta';
-  meta.textContent = `${item.type.toUpperCase()} · ${fmtSize(item.size)}`;
-  top.append(nm, meta);
+  meta.textContent = fmtSize(item.size);
+  top.append(badge, nm, meta);
   el.append(top);
   if (item.info) { const i = document.createElement('div'); i.className = 'status'; i.textContent = item.info; el.append(i); }
 
@@ -340,7 +416,12 @@ function renderItem(item) {
     sel.onchange = () => { item.mode = sel.value; item.result = null; item.status = ''; render(); };
     row.append(sel, button(item.busy ? t('act.working') : t('act.convert'), () => convert(item), item.busy));
   }
-  if (item.result) {
+  if (item.result && native) {
+    const res = item.result;
+    const save = button(t('act.saveFile'), () => nativeSave(res));
+    save.className = 'primary';
+    row.append(save, button(t('act.share'), () => share(null, [res])));
+  } else if (item.result) {
     if (!item.url || item.urlFor !== item.result) {
       if (item.url) URL.revokeObjectURL(item.url);
       item.url = URL.createObjectURL(new Blob([item.result.bytes], { type: mimeOf(item.result.name) }));
@@ -353,10 +434,10 @@ function renderItem(item) {
     a.textContent = t('act.download');
     row.append(a);
     const file = asFile(item.result);
-    if (canShare([file])) row.append(button(t('act.share'), () => share([file])));
-    if (inbox) {
-      row.append(button(item.inboxed ? `✓ ${t('st.inboxSent')}` : t('act.inbox'), () => sendToInbox(item).catch((e) => { item.status = e.message; item.statusClass = 'err'; renderItem(item); }), item.inboxed));
-    }
+    if (canShare([file])) row.append(button(t('act.share'), () => share([file], [item.result])));
+  }
+  if (item.result && inbox) {
+    row.append(button(item.inboxed ? `✓ ${t('st.inboxSent')}` : t('act.inbox'), () => sendToInbox(item).catch((e) => { item.status = e.message; item.statusClass = 'err'; renderItem(item); }), item.inboxed));
   }
   row.append(button(t('act.remove'), () => { items.splice(items.indexOf(item), 1); if (item.url) URL.revokeObjectURL(item.url); el.remove(); render(); }, item.busy));
   el.append(row);
@@ -402,6 +483,8 @@ function render() {
   $('zipAll').disabled = !done.length;
   $('shareAll').hidden = !(done.length > 1 && canShare(done.map((i) => asFile(i.result))));
   $('inboxAll').hidden = !inbox || !done.length;
+  $('listHead').hidden = !items.length;
+  $('listCount').textContent = done.length ? t('list.ready', { done: done.length, n: items.length }) : t('list.count', { n: items.length });
 }
 
 // ---------- files handed over by the OS (share sheet, "open with") ----------
@@ -425,8 +508,62 @@ if ('launchQueue' in window) {
   });
 }
 
+// ---------- e-ink mode ----------
+const einkBtn = $('einkBtn');
+function setEink(on, save) {
+  document.documentElement.classList.toggle('eink', on);
+  einkBtn.setAttribute('aria-pressed', String(on));
+  if (save) localStorage.setItem('eink', on ? '1' : '0');
+}
+einkBtn.onclick = () => setEink(!document.documentElement.classList.contains('eink'), true);
+setEink(document.documentElement.classList.contains('eink'), false);
+
+// ---------- installable app (PWA) ----------
+let installEvent = null;
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  installEvent = e;
+  $('installBtn').hidden = false;
+});
+$('installBtn').onclick = async () => {
+  if (!installEvent) return;
+  installEvent.prompt();
+  await installEvent.userChoice.catch(() => {});
+  installEvent = null;
+  $('installBtn').hidden = true;
+};
+window.addEventListener('appinstalled', () => { $('installBtn').hidden = true; toast(t('pwa.installed')); });
+
+const standalone = native || window.matchMedia?.('(display-mode: standalone)').matches || navigator.standalone;
+const ios = /iPad|iPhone|iPod/.test(navigator.userAgent || '') || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+if (ios && !standalone && !localStorage.getItem('iosHint')) $('iosBanner').hidden = false;
+$('iosClose').onclick = () => { $('iosBanner').hidden = true; localStorage.setItem('iosHint', '1'); };
+
+const onlineState = () => { $('offlineBanner').hidden = navigator.onLine !== false; };
+window.addEventListener('online', onlineState);
+window.addEventListener('offline', onlineState);
+onlineState();
+
+async function registerSW() {
+  if (native || !('serviceWorker' in navigator) || location.protocol !== 'https:') return;
+  const reg = await navigator.serviceWorker.register('sw.js');
+  const offer = (w) => {
+    if (!w || !navigator.serviceWorker.controller) return; // first install: nothing to update
+    $('updateBanner').hidden = false;
+    $('updateBtn').onclick = () => w.postMessage('skip-waiting');
+  };
+  offer(reg.waiting);
+  reg.addEventListener('updatefound', () => {
+    const w = reg.installing;
+    w?.addEventListener('statechange', () => { if (w.state === 'installed') offer(w); });
+  });
+  let reloading = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (!reloading) { reloading = true; location.reload(); } });
+  setInterval(() => reg.update().catch(() => {}), 60 * 60 * 1000);
+}
+
 restore();
 applyI18n();
 detectInbox();
 takeSharedFiles();
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+registerSW().catch(() => {});

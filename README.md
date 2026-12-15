@@ -6,6 +6,18 @@
 - Everything runs on your device. Files are never uploaded.
 - Türkçe açıklama aşağıda.
 
+## Install
+
+| Where | How |
+|---|---|
+| **Android** | Download the `.apk` from [Releases](https://github.com/tolgakurtuluss/inkready/releases) and open it. |
+| **Windows, macOS, Linux, ChromeOS** | Open the web app in Chrome or Edge and choose **Install app**. It works offline afterwards. |
+| **iPhone, iPad** | Open the web app in Safari, tap **Share → Add to Home Screen**. |
+| **E-reader browsers** (Kobo, PocketBook InkPad, Kindle, tolino) | The site opens a simple e-reader page automatically: type the Wi-Fi inbox address and tap a book. |
+| **Command line** | `npm install -g github:tolgakurtuluss/inkready` (Node.js 20+). |
+
+The interface is in English, with Turkish available from the language menu. An **e-ink mode** (the half-circle button) switches to pure black and white with bigger buttons, for Boox and other e-ink tablets; it turns on by itself on screens that report slow refresh.
+
 ## What it does
 
 Pick your device and drop files. InkReady chooses the best output for that device and tells you how to get it there.
@@ -79,6 +91,8 @@ npm run ui        # local web app at http://127.0.0.1:8787
 
 Structure: `web/core` holds the converters (shared by the web app and the CLI), `web/core/browser` the canvas-based PDF and comic code, `bin/cli.js` the command line, `docs/RESEARCH.md` the research notes and roadmap.
 
+Android app: see [docs/ANDROID.md](docs/ANDROID.md). Releases: bump the version in `package.json`, `web/core/version.js` and `web/sw.js` (the tests check they match), then push a tag such as `v0.3.0`; `.github/workflows/release.yml` builds the APK, the offline web ZIP and the npm package and publishes them as a GitHub Release. Product ideas and the roadmap: [docs/PRODUCT.md](docs/PRODUCT.md).
+
 Pushing to `main` runs the tests and deploys `web/` to GitHub Pages when Settings → Pages → Source is **GitHub Actions** (the app is then at `/inkready/`). If Pages is set to deploy from the `main` branch instead, the root `index.html` forwards to the app at `/inkready/web/`.
 
 ## License
@@ -89,9 +103,11 @@ MIT
 
 ## Türkçe
 
-**InkReady**, kitap ve belgelerini e-okuyucuna hazırlar: Kindle, Kobo, PocketBook, tolino, Boox, reMarkable, Nook ve diğerleri. Arayüz Türkçe ve İngilizce; dil sağ üstten değişir.
+**InkReady**, kitap ve belgelerini e-okuyucuna hazırlar: Kindle, Kobo, PocketBook, tolino, Boox, reMarkable, Nook ve diğerleri. Arayüz varsayılan olarak İngilizce; Türkçe sağ üstteki dil menüsünden seçilir.
 
-- Web: **https://tolgakurtuluss.github.io/inkready/**. Dosyalar cihazından çıkmaz.
+- Web: **https://tolgakurtuluss.github.io/inkready/**. Dosyalar cihazından çıkmaz. Chrome/Edge'de "Uygulamayı kur" ile bilgisayara, Safari'de Paylaş → Ana Ekrana Ekle ile iPhone'a kurulur ve çevrimdışı çalışır.
+- Android: [Releases](https://github.com/tolgakurtuluss/inkready/releases) sayfasından `.apk` dosyasını indirip aç.
+- E-okuyucu tarayıcısı (Kobo, PocketBook InkPad, Kindle, tolino) siteyi açınca otomatik olarak sade e-okuyucu sayfasına gider.
 - Cihazını seç, dosyaları bırak: Kobo için KEPUB, Kindle için onarılmış EPUB, çizgi roman için Kobo/PocketBook/Boox'ta CBZ, diğerlerinde ekran boyutunda PDF yapar.
 - Telefonda **Paylaş** düğmesi dosyayı doğrudan Kindle, Kobo, reMarkable ya da Boox uygulamasına verir. Android'de uygulama olarak kurunca paylaş menüsünde de çıkar.
 - Komut satırı: Node.js 20+ olan her yerde (Windows, macOS, Linux, Android terminali) `npm install -g github:tolgakurtuluss/inkready`. `inkready kitap.epub --device kobo` ile dönüştür, `inkready ui --lan` ile Wi-Fi kutusunu aç; yazılan adresi (ya da QR'ı) Kobo/PocketBook/Boox tarayıcısında açıp kitaba dokunman yeterli.

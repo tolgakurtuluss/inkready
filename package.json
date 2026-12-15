@@ -1,6 +1,6 @@
 {
   "name": "inkready",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Make any book ready for your e-reader: EPUB repair, Kobo KEPUB, PDF crop/reflow, comics to CBZ/PDF, Wi-Fi inbox and email sending. Runs in the browser and on the command line via npm.",
   "scripts": {
     "test": "node test/run.mjs",

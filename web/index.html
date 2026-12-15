@@ -2,13 +2,34 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>InkReady: e-reader converter</title>
   <meta name="description" content="Convert PDF, EPUB, TXT, DOCX, ODT, FB2 and comics into the best format for Kindle, Kobo, PocketBook, tolino, Boox, reMarkable and other e-readers. Runs in your browser; files never leave your device." />
-  <meta name="theme-color" content="#1f2933" />
+  <meta name="theme-color" content="#16202c" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#f5f3ee" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="InkReady" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" href="icon.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="style.css" />
+  <script>
+    // E-reader browsers (Kobo, PocketBook, Kindle and friends) are too old for this app:
+    // send them to the simple e-reader page. ?full=1 skips this.
+    (function () {
+      var q = location.search || '';
+      if (q.indexOf('full=1') !== -1) return;
+      var ua = navigator.userAgent || '';
+      var modern = 'noModule' in document.createElement('script');
+      if (!modern || /Kobo|PocketBook|Ink ?Pad|Kindle|tolino|Nook|Cybook|Bookeen/i.test(ua)) location.replace('reader.html');
+    })();
+    try {
+      var m = localStorage.getItem('eink');
+      if (m === '1' || (m === null && window.matchMedia && matchMedia('(update: slow)').matches)) document.documentElement.className += ' eink';
+    } catch (e) {}
+  </script>
+  <script nomodule>location.replace('reader.html');</script>
   <script type="importmap">
   {
     "imports": {
@@ -23,38 +44,61 @@
   <script type="module" src="app.js"></script>
 </head>
 <body>
-  <header>
-    <div class="brand">
-      <img src="icon.svg" alt="" width="36" height="36" />
-      <h1 data-i18n="app.name">InkReady</h1>
-      <select id="uiLang" aria-label="Language"></select>
+  <header class="bar">
+    <div class="bar-inner">
+      <a class="brand" href="./" aria-label="InkReady">
+        <img src="icon.svg" alt="" width="32" height="32" />
+        <h1 data-i18n="app.name">InkReady</h1>
+      </a>
+      <div class="bar-actions">
+        <button id="installBtn" class="ghost" type="button" hidden><span aria-hidden="true">⤓</span> <span data-i18n="act.install"></span></button>
+        <button id="einkBtn" class="ghost icon" type="button" aria-pressed="false" data-i18n-title="act.eink"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor"/></svg></button>
+        <select id="uiLang" aria-label="Language"></select>
+      </div>
     </div>
-    <p class="lead" data-i18n="app.tagline"></p>
   </header>
 
+  <div id="updateBanner" class="toast-bar" hidden>
+    <span data-i18n="pwa.updateReady"></span>
+    <button id="updateBtn" class="primary small" type="button" data-i18n="act.update"></button>
+  </div>
+  <div id="offlineBanner" class="note-bar" hidden data-i18n="pwa.offline"></div>
+  <div id="iosBanner" class="note-bar" hidden>
+    <span data-i18n="pwa.iosInstall"></span>
+    <button id="iosClose" class="ghost small" type="button" data-i18n="act.dismiss"></button>
+  </div>
+
   <main>
-    <section class="settings">
-      <label><span data-i18n="set.device"></span>
-        <select id="device"></select>
-      </label>
-      <label><span data-i18n="set.bookLang"></span>
-        <select id="lang">
-          <option value="tr">Türkçe</option>
-          <option value="en">English</option>
-          <option value="de">Deutsch</option>
-          <option value="fr">Français</option>
-          <option value="es">Español</option>
-          <option value="it">Italiano</option>
-          <option value="nl">Nederlands</option>
-          <option value="pt">Português</option>
-          <option value="ru">Русский</option>
-          <option value="uk">Українська</option>
-          <option value="pl">Polski</option>
-          <option value="ar">العربية</option>
-          <option value="ja">日本語</option>
-          <option value="zh">中文</option>
-        </select>
-      </label>
+    <section class="hero">
+      <p class="lead" data-i18n="app.tagline"></p>
+    </section>
+
+    <section class="card step" aria-labelledby="s1">
+      <h2 id="s1"><span class="num">1</span> <span data-i18n="step.device"></span></h2>
+      <div class="settings">
+        <label class="field grow"><span data-i18n="set.device"></span>
+          <select id="device"></select>
+        </label>
+        <label class="field"><span data-i18n="set.bookLang"></span>
+          <select id="lang">
+            <option value="en">English</option>
+            <option value="tr">Türkçe</option>
+            <option value="de">Deutsch</option>
+            <option value="fr">Français</option>
+            <option value="es">Español</option>
+            <option value="it">Italiano</option>
+            <option value="nl">Nederlands</option>
+            <option value="pt">Português</option>
+            <option value="ru">Русский</option>
+            <option value="uk">Українська</option>
+            <option value="pl">Polski</option>
+            <option value="ar">العربية</option>
+            <option value="ja">日本語</option>
+            <option value="zh">中文</option>
+          </select>
+        </label>
+      </div>
+      <div id="deviceInfo" class="chips" aria-live="polite"></div>
       <details id="advanced">
         <summary data-i18n="set.advanced"></summary>
         <div id="customBox" class="custom" hidden>
@@ -63,34 +107,42 @@
           <label><span data-i18n="set.height"></span> <input id="ch" type="number" min="300" max="4000" value="1680" /></label>
           <label><input id="ccolor" type="checkbox" /> <span data-i18n="set.color"></span></label>
         </div>
-        <label><span data-i18n="set.quality"></span> <input id="quality" type="range" min="60" max="95" value="80" /> <span id="qualityVal">80</span></label>
-        <label><input id="contrast" type="checkbox" checked /> <span data-i18n="set.contrast"></span></label>
-        <label><input id="uniform" type="checkbox" checked /> <span data-i18n="set.uniform"></span></label>
+        <label class="check"><span data-i18n="set.quality"></span> <input id="quality" type="range" min="60" max="95" value="80" /> <output id="qualityVal">80</output></label>
+        <label class="check"><input id="contrast" type="checkbox" checked /> <span data-i18n="set.contrast"></span></label>
+        <label class="check"><input id="uniform" type="checkbox" checked /> <span data-i18n="set.uniform"></span></label>
       </details>
     </section>
 
     <div id="inboxBanner" class="banner" hidden></div>
 
-    <section id="drop" class="drop" tabindex="0" role="button">
-      <p><strong data-i18n="drop.title"></strong> <span data-i18n="drop.or"></span></p>
-      <p class="hint" data-i18n="drop.hint"></p>
+    <section class="card step" aria-labelledby="s2">
+      <h2 id="s2"><span class="num">2</span> <span data-i18n="step.files"></span></h2>
+      <div id="drop" class="drop" tabindex="0" role="button">
+        <svg class="drop-icon" viewBox="0 0 48 48" aria-hidden="true"><path d="M14 6h14l10 10v26a2 2 0 0 1-2 2H14a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Z" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M28 6v10h10M24 36V22m-6 6 6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <p class="drop-title"><strong data-i18n="drop.title"></strong></p>
+        <p><span class="pill-btn" data-i18n="act.chooseFiles"></span></p>
+        <p class="hint" data-i18n="drop.hint"></p>
+      </div>
+      <input id="file" type="file" multiple hidden />
+      <div id="listHead" class="list-head" hidden><span id="listCount"></span></div>
+      <section id="list" class="list" aria-live="polite"></section>
     </section>
-    <input id="file" type="file" multiple hidden />
-
-    <section id="list" class="list" aria-live="polite"></section>
 
     <div class="actions" id="actions" hidden>
-      <button id="convertAll" class="primary" data-i18n="act.convertAll"></button>
-      <button id="shareAll" data-i18n="act.shareAll" hidden></button>
-      <button id="inboxAll" data-i18n="act.inboxAll" hidden></button>
-      <button id="zipAll" data-i18n="act.zipAll" disabled></button>
-      <button id="clear" data-i18n="act.clear"></button>
+      <button id="convertAll" class="primary" type="button" data-i18n="act.convertAll"></button>
+      <button id="shareAll" type="button" data-i18n="act.shareAll" hidden></button>
+      <button id="inboxAll" type="button" data-i18n="act.inboxAll" hidden></button>
+      <button id="zipAll" type="button" data-i18n="act.zipAll" disabled></button>
+      <button id="clear" class="ghost" type="button" data-i18n="act.clear"></button>
     </div>
 
-    <section class="help" id="sendHelp"></section>
+    <section class="card step" aria-labelledby="s3">
+      <h2 id="s3"><span class="num">3</span> <span data-i18n="step.send"></span></h2>
+      <div id="sendHelp" class="send-help"></div>
+    </section>
 
-    <section class="help">
-      <h2 data-i18n="help.title"></h2>
+    <details class="card help">
+      <summary><h2 data-i18n="help.title"></h2></summary>
       <ul>
         <li data-i18n="help.repair"></li>
         <li data-i18n="help.kepub"></li>
@@ -102,8 +154,13 @@
         <li data-i18n="help.comic"></li>
       </ul>
       <p class="hint"><span data-i18n="help.privacy"></span> <span data-i18n="help.drm"></span></p>
-    </section>
+    </details>
   </main>
-  <footer><span data-i18n="footer"></span> · <a href="https://github.com/tolgakurtuluss/inkready">GitHub</a></footer>
+  <footer>
+    <span data-i18n="footer"></span> · <span id="version"></span> ·
+    <a href="reader.html" data-i18n="footer.reader"></a> ·
+    <a href="https://github.com/tolgakurtuluss/inkready">GitHub</a>
+  </footer>
+  <div id="toast" class="toast" role="status" hidden></div>
 </body>
 </html>

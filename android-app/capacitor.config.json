@@ -1,0 +1,8 @@
+{
+  "appId": "io.github.tolgakurtuluss.inkready",
+  "appName": "InkReady",
+  "webDir": "../web",
+  "android": {
+    "backgroundColor": "#f5f3ee"
+  }
+}

@@ -91,5 +91,27 @@ for (const d of DEVICES) {
     if (d.brand === 'kobo' && ['epub', 'txt'].includes(ty) && !/kepub/.test(first)) { failed++; console.log(`✗ ${d.id}: KEPUB önerilmedi`); }
   }
 }
+// The service worker precaches every file of the web app, and versions agree.
+{
+  const { readdirSync, statSync, readFileSync: rf } = await import('node:fs');
+  const webDir = new URL('../web/', import.meta.url).pathname;
+  const walk = (d, pre = '') => readdirSync(d).flatMap((n) => (statSync(join(d, n)).isDirectory() ? walk(join(d, n), `${pre}${n}/`) : [`${pre}${n}`]));
+  const sw = rf(join(webDir, 'sw.js'), 'utf8');
+  const listed = new Set([...sw.matchAll(/^  '([^']+)',$/gm)].map((m) => m[1]));
+  for (const f of walk(webDir)) {
+    if (f === 'sw.js' || f.startsWith('vendor/capacitor')) continue;
+    if (!listed.has(f)) { failed++; console.log(`✗ sw.js önbellek listesinde yok: ${f}`); }
+  }
+  for (const f of listed) if (f !== './' && !walk(webDir).includes(f)) { failed++; console.log(`✗ sw.js olmayan dosyayı listeliyor: ${f}`); }
+  const pkgVersion = JSON.parse(rf(new URL('../package.json', import.meta.url), 'utf8')).version;
+  const { VERSION } = await import('../web/core/version.js');
+  const swVersion = sw.match(/const VERSION = '([^']+)'/)?.[1];
+  if (VERSION !== pkgVersion || swVersion !== pkgVersion) { failed++; console.log(`✗ sürümler uyuşmuyor: package ${pkgVersion}, version.js ${VERSION}, sw ${swVersion}`); }
+  const manifest = JSON.parse(rf(join(webDir, 'manifest.webmanifest'), 'utf8'));
+  if (!manifest.icons.some((i) => i.purpose === 'maskable')) { failed++; console.log('✗ manifest: maskable simge yok'); }
+  const reader = rf(join(webDir, 'reader.html'), 'utf8');
+  if (/=>|`|\blet\b|\bconst\b|type="module"/.test(reader)) { failed++; console.log('✗ reader.html ES5 olmayan kod içeriyor'); }
+  if (!failed) console.log('✓ PWA: önbellek listesi, sürümler, manifest ve e-okuyucu sayfası');
+}
 console.log(failed ? `\n${failed} sorun` : '\nHepsi geçti');
 process.exit(failed ? 1 : 0);
