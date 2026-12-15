@@ -154,4 +154,11 @@ jobs:
               echo "> The APK in this release is signed with a temporary key. A later release signed with a different key cannot update it in place: uninstall first. See docs/ANDROID.md to set a permanent key."
             fi
           } > notes.md
-          gh release create "$TAG" dist/* --title "InkReady ${TAG}" --notes-file notes.md --generate-notes
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            # The release was drafted on GitHub first: keep it, attach the files and add the notes.
+            gh release upload "$TAG" dist/* --clobber
+            { cat notes.md; echo; gh release view "$TAG" --json body --jq .body; } > merged.md
+            gh release edit "$TAG" --notes-file merged.md
+          else
+            gh release create "$TAG" dist/* --title "InkReady ${TAG}" --notes-file notes.md --generate-notes
+          fi
