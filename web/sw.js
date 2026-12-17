@@ -1,7 +1,7 @@
 // InkReady service worker: precached app shell (works offline from the first visit),
 // update hand-off to the page, and the Android share-sheet target.
 // VERSION follows package.json (checked by the tests); BUILD is filled in by the deploy workflow.
-const VERSION = '0.4.0';
+const VERSION = '0.5.0';
 const BUILD = '__BUILD__';
 const CACHE = `inkready-${VERSION}-${BUILD}`;
 const SHARED = 'inkready-shared';

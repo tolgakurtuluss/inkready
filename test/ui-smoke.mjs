@@ -21,13 +21,31 @@ const $ = (s) => document.querySelector(s);
 const fail = (m) => { console.log('✗', m); process.exitCode = 1; };
 
 if ($('h1').textContent !== 'InkReady') fail('title');
-if (!/Your e-reader/.test($('label span').textContent)) fail('English should be the default: ' + $('label span').textContent);
+if (!/Your e-reader/.test($('.device-label').textContent)) fail('English should be the default: ' + $('.device-label').textContent);
 if (!/Books become (KEPUB|EPUB|AZW3)/.test($('#deviceInfo').textContent)) fail('device summary: ' + $('#deviceInfo').textContent);
 if (!/Version 0\./.test($('#version').textContent)) fail('version in footer');
+// Tabs: convert is the start view; #send shows the send panel.
+if ($('#view-convert').hidden || !$('#view-send').hidden) fail('start view');
+if ($('.tab[aria-current="page"]')?.dataset.tab !== 'convert') fail('active tab');
+window.location.hash = '#send';
+window.dispatchEvent(new window.HashChangeEvent('hashchange'));
+if (!$('#view-convert').hidden || $('#view-send').hidden) fail('send tab');
+window.location.hash = '#convert';
+window.dispatchEvent(new window.HashChangeEvent('hashchange'));
+// Device sheet: search narrows the list, a tap picks the device.
+$('#deviceBtn').click();
+if (!$('#deviceSheet').hasAttribute('open')) fail('device sheet open');
+$('#deviceSearch').value = 'colorsoft';
+$('#deviceSearch').dispatchEvent(new window.Event('input'));
+const found = [...document.querySelectorAll('#deviceList .dev-row')].map((b) => b.querySelector('.dv-name').textContent);
+console.log('search colorsoft:', found.join(' | '));
+if (!found.length || !found.every((n) => /Colorsoft/i.test(n))) fail('device search');
+document.querySelector('#deviceList .dev-row').click();
+if ($('#deviceSheet').hasAttribute('open') || !/Colorsoft/.test($('#deviceName').textContent)) fail('device pick: ' + $('#deviceName').textContent);
 // Switch to Turkish for the rest of the run.
 $('#uiLang').value = 'tr';
 $('#uiLang').dispatchEvent(new window.Event('change'));
-if (!/E-okuyucun/.test($('label span').textContent)) fail('Turkish switch: ' + $('label span').textContent);
+if (!/E-okuyucun/.test($('.device-label').textContent)) fail('Turkish switch: ' + $('.device-label').textContent);
 const groups = [...document.querySelectorAll('#device optgroup')].map((g) => g.label);
 console.log('device groups:', groups.join(' | '));
 if (groups.length < 7) fail('device groups');
@@ -55,6 +73,8 @@ if (!/Paylaş/.test(after[0])) fail('share button');
 if (!/MOBI/.test(after[3])) fail('mobi note');
 if (!/4 dosyadan 4 tanesi hazır/.test($('#listCount').textContent)) fail('list count: ' + $('#listCount').textContent);
 if (!document.querySelector('.item.done .badge')) fail('badge / done state');
+if ($('#nextCard').hidden || $('#sendDot').hidden) fail('next step card / send dot');
+if (!$('#drop').classList.contains('compact')) fail('compact drop zone');
 // E-ink toggle.
 $('#einkBtn').click();
 if (!document.documentElement.classList.contains('eink') || localStorage.getItem('eink') !== '1') fail('e-ink toggle');
@@ -80,5 +100,5 @@ if (!/\.azw3$/.test(kDone.querySelector('a.download')?.download || '')) fail('az
 // Switch UI language.
 $('#uiLang').value = 'en';
 $('#uiLang').dispatchEvent(new window.Event('change'));
-if (!/Your e-reader/.test($('label span').textContent)) fail('English switch');
+if (!/Your e-reader/.test($('.device-label').textContent)) fail('English switch');
 console.log(process.exitCode ? 'FAILED' : 'UI smoke test passed');

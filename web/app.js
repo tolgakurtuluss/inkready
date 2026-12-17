@@ -35,9 +35,11 @@ function applyI18n() {
   document.documentElement.lang = getLang();
   for (const el of document.querySelectorAll('[data-i18n]')) el.textContent = t(el.dataset.i18n);
   for (const el of document.querySelectorAll('[data-i18n-title]')) { el.title = t(el.dataset.i18nTitle); el.setAttribute('aria-label', el.title); }
+  for (const el of document.querySelectorAll('[data-i18n-placeholder]')) el.placeholder = t(el.dataset.i18nPlaceholder);
   $('version').textContent = t('footer.version', { v: VERSION });
   fillDevices();
   renderDeviceInfo();
+  if (sheetOpen()) renderSheet();
   renderSendHelp();
   renderInbox();
   for (const it of items) it.modes = modesFor(it.type, device());
@@ -76,7 +78,6 @@ function onDeviceChange() {
   localStorage.setItem('device', deviceSel.value);
   localStorage.setItem('custom', JSON.stringify(custom()));
   $('customBox').hidden = deviceSel.value !== 'custom';
-  if (deviceSel.value === 'custom') $('advanced').open = true;
   renderDeviceInfo();
   for (const it of items) {
     it.modes = modesFor(it.type, device());
@@ -105,6 +106,7 @@ const FMT = { epub: 'EPUB', kepub: 'KEPUB', azw3: 'AZW3', pdf: 'PDF', cbz: 'CBZ'
 function renderDeviceInfo() {
   const d = device();
   const b = brandOf(d);
+  $('deviceName').textContent = deviceSel.value === 'custom' ? t('dev.custom') : d.name;
   const box = $('deviceInfo');
   box.innerHTML = '';
   const chip = (text, strong) => { const c = document.createElement('span'); c.className = `chip${strong ? ' strong' : ''}`; c.textContent = text; box.append(c); };
@@ -113,6 +115,100 @@ function renderDeviceInfo() {
   chip(t('dev.screen', { w: d.w, h: d.h }));
   chip(d.color ? t('dev.colorScreen') : t('dev.bw'));
 }
+
+// ---------- device picker (bottom sheet) ----------
+const sheet = $('deviceSheet');
+let sheetBrand = 'all';
+const sheetOpen = () => sheet.hasAttribute('open');
+function openSheet() {
+  sheetBrand = 'all';
+  $('deviceSearch').value = '';
+  renderSheet();
+  if (typeof sheet.showModal === 'function') sheet.showModal(); else sheet.setAttribute('open', '');
+  const sel = sheet.querySelector('.dev-row[aria-selected="true"]');
+  sel?.scrollIntoView?.({ block: 'center' });
+}
+function closeSheet() {
+  if (typeof sheet.close === 'function') sheet.close(); else sheet.removeAttribute('open');
+  $('deviceBtn').focus?.();
+}
+function pickDevice(id) {
+  deviceSel.value = id;
+  onDeviceChange();
+  closeSheet();
+  if (id === 'custom') $('cw').focus?.();
+}
+function renderSheet() {
+  const q = $('deviceSearch').value.trim().toLowerCase();
+  const seg = $('brandChips');
+  seg.innerHTML = '';
+  const brands = ['all', ...Object.keys(BRANDS).filter((k) => DEVICES.some((d) => d.brand === k))];
+  for (const k of brands) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.setAttribute('role', 'tab');
+    b.setAttribute('aria-selected', String(k === sheetBrand));
+    b.textContent = k === 'all' ? t('dev.all') : k === 'other' ? t('dev.other') : BRANDS[k].name.replace(/^Amazon /, '');
+    b.onclick = () => { sheetBrand = k; renderSheet(); };
+    seg.append(b);
+  }
+  const list = $('deviceList');
+  list.innerHTML = '';
+  let shown = 0;
+  for (const [brand, info] of Object.entries(BRANDS)) {
+    if (sheetBrand !== 'all' && brand !== sheetBrand) continue;
+    const devs = DEVICES.filter((d) => d.brand === brand && (!q || `${info.name} ${d.name}`.toLowerCase().includes(q)));
+    if (!devs.length) continue;
+    const h = document.createElement('h4');
+    h.textContent = brand === 'other' ? t('dev.other') : info.name;
+    list.append(h);
+    for (const d of devs) list.append(deviceRow(d.id, d.name, `${d.w}×${d.h}`, d.color));
+    shown += devs.length;
+  }
+  if (sheetBrand === 'all' && (!q || t('dev.custom').toLowerCase().includes(q))) {
+    const h = document.createElement('h4');
+    h.textContent = t('set.custom');
+    list.append(h, deviceRow('custom', t('dev.custom'), '', false));
+    shown++;
+  }
+  if (!shown) { const p = document.createElement('p'); p.className = 'empty'; p.textContent = t('dev.none'); list.append(p); }
+}
+function deviceRow(id, name, meta, color) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'dev-row';
+  b.setAttribute('role', 'option');
+  b.setAttribute('aria-selected', String(deviceSel.value === id));
+  const n = document.createElement('span');
+  n.className = 'dv-name';
+  n.textContent = name;
+  if (color) { const c = document.createElement('i'); c.className = 'dv-color'; c.title = t('dev.colorScreen'); n.append(c); }
+  const m = document.createElement('span');
+  m.className = 'dv-meta';
+  m.textContent = meta;
+  b.append(n, m);
+  b.onclick = () => pickDevice(id);
+  return b;
+}
+$('deviceBtn').onclick = openSheet;
+$('sheetClose').onclick = closeSheet;
+$('deviceSearch').oninput = () => renderSheet();
+$('deviceSearch').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); sheet.querySelector('.dev-row')?.click(); } };
+sheet.addEventListener('click', (e) => { if (e.target === sheet) closeSheet(); });
+
+// ---------- tabs ----------
+const VIEWS = ['convert', 'send', 'settings'];
+function showView() {
+  const name = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'convert';
+  for (const v of document.querySelectorAll('.view')) v.hidden = v.dataset.view !== name;
+  for (const a of document.querySelectorAll('.tab')) {
+    if (a.dataset.tab === name) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+  }
+  document.body.dataset.view = name;
+  updateBars();
+}
+window.addEventListener('hashchange', () => { showView(); window.scrollTo?.(0, 0); });
+window.addEventListener('scroll', () => document.querySelector('.appbar').classList.toggle('scrolled', window.scrollY > 4), { passive: true });
 
 // ---------- send help ----------
 function renderSendHelp() {
@@ -125,7 +221,7 @@ function renderSendHelp() {
   for (const [kind, key, url] of b.send) {
     const li = document.createElement('li');
     const strong = document.createElement('strong');
-    strong.textContent = `${t(`send.${kind}`)}: `;
+    strong.textContent = t(`send.${kind}`);
     li.append(strong, t(key));
     if (url) {
       const a = document.createElement('a');
@@ -424,15 +520,20 @@ function renderItem(item) {
   const badge = document.createElement('span');
   badge.className = `badge t-${item.type}`;
   badge.textContent = item.type === 'image' ? 'IMG' : item.type.toUpperCase().slice(0, 5);
+  const col = document.createElement('div');
+  col.className = 'title-col';
   const nm = document.createElement('span');
   nm.className = 'name';
   nm.textContent = item.name;
   const meta = document.createElement('span');
   meta.className = 'meta';
-  meta.textContent = fmtSize(item.size);
-  top.append(badge, nm, meta);
+  meta.textContent = [fmtSize(item.size), item.info].filter(Boolean).join(' · ');
+  col.append(nm, meta);
+  top.append(badge, col);
+  const state = item.busy ? ['busy', t('state.working')] : item.result ? [item.statusClass === 'warn' ? 'warn' : 'ok', t('state.ready')]
+    : item.statusClass === 'err' ? ['err', t('state.failed')] : null;
+  if (state) { const c = document.createElement('span'); c.className = `state ${state[0]}`; c.textContent = state[1]; top.append(c); }
   el.append(top);
-  if (item.info) { const i = document.createElement('div'); i.className = 'status'; i.textContent = item.info; el.append(i); }
 
   const row = document.createElement('div');
   row.className = 'row';
@@ -442,7 +543,9 @@ function renderItem(item) {
     sel.value = item.mode;
     sel.disabled = item.busy;
     sel.onchange = () => { item.mode = sel.value; item.result = null; item.status = ''; render(); };
-    row.append(sel, button(item.busy ? t('act.working') : t('act.convert'), () => convert(item), item.busy));
+    const go = button(item.busy ? t('act.working') : t('act.convert'), () => convert(item), item.busy);
+    if (!item.result) go.className = 'primary';
+    row.append(sel, go);
   }
   if (item.result && native) {
     const res = item.result;
@@ -467,7 +570,9 @@ function renderItem(item) {
   if (item.result && inbox) {
     row.append(button(item.inboxed ? `✓ ${t('st.inboxSent')}` : t('act.inbox'), () => sendToInbox(item).catch((e) => { item.status = e.message; item.statusClass = 'err'; renderItem(item); }), item.inboxed));
   }
-  row.append(button(t('act.remove'), () => { items.splice(items.indexOf(item), 1); if (item.url) URL.revokeObjectURL(item.url); el.remove(); render(); }, item.busy));
+  const rm = button(t('act.remove'), () => { items.splice(items.indexOf(item), 1); if (item.url) URL.revokeObjectURL(item.url); el.remove(); render(); }, item.busy);
+  rm.className = 'ghost remove';
+  row.append(rm);
   el.append(row);
 
   // Title/author override for outputs that carry metadata.
@@ -502,12 +607,26 @@ function renderItem(item) {
   }
 }
 
+function updateBars() {
+  const onConvert = (document.body.dataset.view || 'convert') === 'convert';
+  $('actions').hidden = items.length === 0 || !onConvert;
+  document.body.classList.toggle('has-actions', !$('actions').hidden);
+}
+
 function render() {
   const ids = new Set(items.map((i) => String(i.id)));
   for (const el of [...$('list').children]) if (!ids.has(el.dataset.id)) el.remove();
   items.forEach(renderItem);
   const done = items.filter((i) => i.result);
-  $('actions').hidden = items.length === 0;
+  updateBars();
+  $('drop').classList.toggle('compact', items.length > 0);
+  document.body.classList.toggle('has-items', items.length > 0);
+  const pending = items.some((i) => !i.result && i.mode);
+  $('convertAll').disabled = !items.some((i) => !i.result && i.mode && !i.busy);
+  $('actions').classList.toggle('all-done', !pending && done.length > 0);
+  $('sendDot').hidden = !done.length;
+  $('nextCard').hidden = !done.length;
+  if (done.length) $('nextText').textContent = t('next.done', { n: done.length, brand: deviceSel.value === 'custom' ? t('dev.custom') : brandOf(device()).name });
   $('zipAll').disabled = !done.length;
   $('shareAll').hidden = !(done.length > 1 && canShare(done.map((i) => asFile(i.result))));
   $('inboxAll').hidden = !inbox || !done.length;
@@ -553,9 +672,11 @@ const einkBtn = $('einkBtn');
 function setEink(on, save) {
   document.documentElement.classList.toggle('eink', on);
   einkBtn.setAttribute('aria-pressed', String(on));
+  $('einkSwitch').checked = on;
   if (save) localStorage.setItem('eink', on ? '1' : '0');
 }
 einkBtn.onclick = () => setEink(!document.documentElement.classList.contains('eink'), true);
+$('einkSwitch').onchange = () => setEink($('einkSwitch').checked, true);
 setEink(document.documentElement.classList.contains('eink'), false);
 
 // ---------- installable app (PWA) ----------
@@ -604,6 +725,7 @@ async function registerSW() {
 
 restore();
 applyI18n();
+showView();
 detectInbox();
 takeSharedFiles();
 registerSW().catch(() => {});

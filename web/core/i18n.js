@@ -2,6 +2,24 @@
 // Default language: English. Turkish when chosen in the UI, with --lang tr or INKREADY_LANG=tr.
 
 const EN = {
+  // app layout (tabs, device picker, settings)
+  'tab.convert': 'Convert',
+  'tab.send': 'Send',
+  'tab.settings': 'Settings',
+  'dev.change': 'Change',
+  'dev.search': 'Search devices',
+  'dev.all': 'All',
+  'dev.none': 'No device matches. Try Custom screen size.',
+  'set.help': 'Help',
+  'state.working': 'Working',
+  'state.ready': 'Ready',
+  'state.failed': 'Failed',
+  'next.done': '{n} ready. Next: put them on your {brand}.',
+  'next.howTo': 'How to send',
+  'set.conversion': 'Conversion',
+  'set.app': 'App',
+  'set.about': 'About',
+  'set.einkHint': 'Black and white, no animation, bigger buttons.',
   'app.name': 'InkReady',
   'app.tagline': 'Make any book or document ready for your e-reader: Kindle, Kobo, PocketBook, tolino, Boox, reMarkable and more. Everything runs in your browser; your files never leave your device.',
 
@@ -213,6 +231,24 @@ const EN = {
 };
 
 const TR = {
+  // uygulama düzeni (sekmeler, cihaz seçici, ayarlar)
+  'tab.convert': 'Dönüştür',
+  'tab.send': 'Gönder',
+  'tab.settings': 'Ayarlar',
+  'dev.change': 'Değiştir',
+  'dev.search': 'Cihaz ara',
+  'dev.all': 'Tümü',
+  'dev.none': 'Eşleşen cihaz yok. Özel ekran boyutunu dene.',
+  'set.help': 'Yardım',
+  'state.working': 'Çalışıyor',
+  'state.ready': 'Hazır',
+  'state.failed': 'Hata',
+  'next.done': '{n} dosya hazır. Sıradaki adım: {brand} cihazına aktar.',
+  'next.howTo': 'Nasıl aktarılır',
+  'set.conversion': 'Dönüştürme',
+  'set.app': 'Uygulama',
+  'set.about': 'Hakkında',
+  'set.einkHint': 'Siyah beyaz, animasyonsuz, daha büyük düğmeler.',
   'step.device': 'E-okuyucunu seç',
   'step.files': 'Kitap ve belgelerini ekle',
   'step.send': 'Okuyucuna aktar',
